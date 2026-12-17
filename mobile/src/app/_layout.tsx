@@ -3,23 +3,51 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
+import { AccessProvider, useAccess } from "@/lib/access";
 import { fontFiles } from "@/theme";
 
-// Mantener la pantalla de carga hasta que estén las tipografías
+// Mantener la pantalla de carga hasta tener tipografías y acceso
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontFiles);
 
-  useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded, error]);
-
   if (!loaded && !error) {
     return null;
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <AccessProvider>
+      <Routes />
+    </AccessProvider>
+  );
+}
+
+function Routes() {
+  const { status } = useAccess();
+
+  useEffect(() => {
+    if (status !== "loading") {
+      SplashScreen.hideAsync();
+    }
+  }, [status]);
+
+  if (status === "loading") {
+    return null;
+  }
+
+  const active = status === "active";
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      {/* Con acceso: la app */}
+      <Stack.Protected guard={active}>
+        <Stack.Screen name="index" />
+      </Stack.Protected>
+      {/* Sin acceso: solo el ingreso */}
+      <Stack.Protected guard={!active}>
+        <Stack.Screen name="ingreso" />
+      </Stack.Protected>
+    </Stack>
+  );
 }
