@@ -86,7 +86,7 @@ create table contract_terms (
   sort_order   int not null default 0
 );
 
--- Enlaces externos (sitios web y el bot de Telegram)
+-- Enlaces externos (sitios web)
 create table external_links (
   id              bigint generated always as identity primary key,
   name            text not null,
@@ -94,7 +94,7 @@ create table external_links (
   description_en  text not null default '',
   description_pt  text not null default '',
   url             text not null,
-  kind            text not null default 'web' check (kind in ('web', 'telegram')),
+  kind            text not null default 'web' check (kind in ('web')),
   sort_order      int not null default 0
 );
 

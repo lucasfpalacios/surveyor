@@ -116,6 +116,6 @@ from contracts c,
           ('Verdosos, máximo', '8 %', 6)) as t(label, value, ord)
 where c.code = 'ANEC 41';
 
--- Enlaces externos (el resto, cuando Kevin pase la lista y el link del bot)
+-- Enlaces externos (el resto, cuando Kevin pase la lista)
 insert into external_links (name, description_es, url, kind, sort_order) values
   ('MarineTraffic', 'Posición y ruta de buques en tiempo real', 'https://www.marinetraffic.com', 'web', 2);
