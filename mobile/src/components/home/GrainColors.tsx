@@ -11,6 +11,7 @@ import {
   interpolate,
   interpolateColor,
   useAnimatedStyle,
+  useSharedValue,
   type SharedValue,
 } from "react-native-reanimated";
 
@@ -33,6 +34,23 @@ export function GrainColorsProvider({
 }: GrainColorsValue & { children: ReactNode }) {
   const value = useMemo(() => ({ progress, palettes }), [progress, palettes]);
   return <GrainColorsContext.Provider value={value}>{children}</GrainColorsContext.Provider>;
+}
+
+/** Para pantallas sin carrusel: los colores quedan fijos en un grano */
+export function FixedGrainColors({
+  palette,
+  children,
+}: {
+  palette: GrainPalette;
+  children: ReactNode;
+}) {
+  const progress = useSharedValue(0);
+  const palettes = useMemo(() => [palette], [palette]);
+  return (
+    <GrainColorsProvider progress={progress} palettes={palettes}>
+      {children}
+    </GrainColorsProvider>
+  );
 }
 
 export function useGrainColors() {

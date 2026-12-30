@@ -1,5 +1,5 @@
 /**
- * Barra superior de la normativa: volver, título chico y guardar (todavía sin función).
+ * Barra superior: volver, título chico y guardar (todavía sin función).
  */
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,7 +7,9 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/Icon";
 import { fonts, type GrainPalette } from "@/theme";
 
-export function TopBar({ palette: p }: { palette: GrainPalette }) {
+type Props = { palette: GrainPalette; title?: string };
+
+export function TopBar({ palette: p, title = "Normativa" }: Props) {
   function back() {
     // Si se abrió directo (por ejemplo desde un enlace), vuelve al Inicio
     if (router.canGoBack()) router.back();
@@ -25,7 +27,7 @@ export function TopBar({ palette: p }: { palette: GrainPalette }) {
         <Icon name="back" size={20} color={p.ink} />
       </Pressable>
 
-      <Text style={[styles.title, { color: p.ink }]}>Normativa</Text>
+      <Text style={[styles.title, { color: p.ink }]}>{title}</Text>
 
       <Pressable
         accessibilityRole="button"

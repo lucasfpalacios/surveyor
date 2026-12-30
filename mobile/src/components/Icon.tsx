@@ -21,6 +21,8 @@ const icons = {
   swap: { ios: "arrow.up.arrow.down", android: "swap_vert", web: "swap_vert" },
   backspace: { ios: "delete.left", android: "backspace", web: "backspace" },
   check: { ios: "checkmark", android: "check", web: "check" },
+  external: { ios: "arrow.up.right.square", android: "open_in_new", web: "open_in_new" },
+  forward: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   logout: {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",

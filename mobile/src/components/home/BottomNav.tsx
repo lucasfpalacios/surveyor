@@ -1,6 +1,6 @@
 /**
  * Barra de navegación flotante con forma de píldora.
- * Inicio y Calcular ya abren su pantalla; Contratos y Guardados todavía no.
+ * Inicio, Contratos y Calcular abren su pantalla; Guardados todavía no.
  * Cada pantalla le dice a la barra cuál es su sección (`current`), y esa queda marcada.
  */
 import { router, type Href } from "expo-router";
@@ -14,11 +14,13 @@ import { fonts, type GrainPalette } from "@/theme";
 
 import { useGrainColor } from "./GrainColors";
 
-type Item = { icon: IconName; label: string; path?: "/" | "/calcular" };
+type Section = "/" | "/contratos" | "/calcular";
+
+type Item = { icon: IconName; label: string; path?: Section };
 
 const items: Item[] = [
   { icon: "home", label: "Inicio", path: "/" },
-  { icon: "contracts", label: "Contratos" },
+  { icon: "contracts", label: "Contratos", path: "/contratos" },
   { icon: "calculate", label: "Calcular", path: "/calcular" },
   { icon: "saved", label: "Guardados" },
 ];
@@ -28,20 +30,31 @@ export const NAV_HEIGHT = 68;
 
 type Props = {
   /** Sección de la pantalla que muestra la barra */
-  current: "/" | "/calcular";
+  current: Section;
+  /** true en una página interna de la sección (ej. el detalle de un contrato) */
+  nested?: boolean;
   palette: GrainPalette;
   /** Grano que se está viendo: Calcular abre con su herramienta y sus colores */
   grainId?: string;
 };
 
-export function BottomNav({ current, palette, grainId }: Props) {
+export function BottomNav({ current, nested = false, palette, grainId }: Props) {
   const insets = useSafeAreaInsets();
 
   function open(path: Item["path"]) {
-    if (!path || path === current) return;
+    if (!path) return;
+    if (path === current) {
+      // Desde una página interna, vuelve al principio de la sección
+      if (nested) router.dismissTo(path);
+      return;
+    }
     if (path === "/") {
       // Vuelve al Inicio que ya está abierto, sin apilar otro
       router.dismissTo("/");
+      return;
+    }
+    if (path === "/contratos") {
+      router.push("/contratos");
       return;
     }
     const href: Href = grainId
