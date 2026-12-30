@@ -34,7 +34,15 @@
         }
       ],
       "expo-sqlite",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Surveyor usa tus fotos para elegir tu foto de perfil.",
+          "cameraPermission": "Surveyor usa la cámara para sacar tu foto de perfil.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,5 +1,5 @@
 /**
- * Un bloque de Ajustes: título chico y una tarjeta con su contenido.
+ * Un bloque del Perfil: título chico y una tarjeta con su contenido.
  */
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";

@@ -49,7 +49,16 @@ function Routes() {
         <Stack.Screen name="(tabs)" />
         {/* Se abren encima de las secciones, sin barra */}
         <Stack.Screen name="grano/[id]" />
-        <Stack.Screen name="ajustes" />
+        {/* Perfil: hoja que sube desde abajo y se cierra deslizando hacia abajo */}
+        <Stack.Screen
+          name="perfil"
+          options={{
+            presentation: "formSheet",
+            sheetAllowedDetents: [1],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 28,
+          }}
+        />
       </Stack.Protected>
       {/* Sin acceso: solo el ingreso */}
       <Stack.Protected guard={!active}>

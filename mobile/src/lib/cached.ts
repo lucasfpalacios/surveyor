@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type CachedStatus = "loading" | "fresh" | "cached" | "error";
 
-/** Cuándo fue la última descarga que salió bien (para Ajustes) */
+/** Cuándo fue la última descarga que salió bien (para el Perfil) */
 const LAST_SYNC_KEY = "surveyor.lastSync";
 
 /** Fecha y hora de la última descarga que salió bien, o null si nunca hubo una */

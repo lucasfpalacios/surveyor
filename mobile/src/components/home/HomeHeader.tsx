@@ -1,13 +1,17 @@
 /**
- * Encabezado del Inicio: logo, "Surveyor", búsqueda y el chip de idioma.
- * El chip muestra el idioma actual (ES / EN / PT) y abre Ajustes.
+ * Encabezado del Inicio: logo, "Surveyor", búsqueda, el chip de idioma y el perfil.
+ * - El chip muestra el idioma actual (ES / EN / PT); al tocarlo pasa al siguiente.
+ * - El círculo de la derecha (foto o iniciales) abre el perfil.
  */
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
-import Animated from "react-native-reanimated";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { Icon } from "@/components/Icon";
-import { useLang } from "@/i18n";
+import { Avatar } from "@/components/profile/Avatar";
+import { LANG_NAMES, LANGS, setLanguage, useLang } from "@/i18n";
+import { useProfile } from "@/lib/profile";
 import { fonts, type GrainPalette } from "@/theme";
 
 import { useGrainColor } from "./GrainColors";
@@ -26,6 +30,15 @@ export function HomeHeader({ palette, status }: Props) {
   const bgBorder = useGrainColor("bg", "borderColor");
   const bgFill = useGrainColor("bg", "backgroundColor");
   const softBg = useGrainColor("soft", "backgroundColor");
+  const profile = useProfile();
+
+  // ES → EN → PT → ES
+  function nextLanguage() {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    setLanguage(LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length]);
+  }
 
   return (
     <View>
@@ -52,14 +65,39 @@ export function HomeHeader({ palette, status }: Props) {
 
           <Animated.View style={[styles.chip, softBg]}>
             <Pressable
-              onPress={() => router.push("/ajustes")}
+              onPress={nextLanguage}
               accessibilityRole="button"
-              accessibilityLabel={t("home.languageChip")}
+              accessibilityLabel={t("home.languageChip", { language: LANG_NAMES[lang] })}
               style={styles.fill}
             >
-              <Animated.Text style={[styles.chipText, ink]}>{lang.toUpperCase()}</Animated.Text>
+              {/* La sigla nueva aparece mientras la anterior se desvanece */}
+              <Animated.Text
+                key={lang}
+                entering={FadeIn.duration(150)}
+                exiting={FadeOut.duration(150)}
+                style={[styles.chipText, ink]}
+              >
+                {lang.toUpperCase()}
+              </Animated.Text>
             </Pressable>
           </Animated.View>
+
+          <Pressable
+            onPress={() => router.push("/perfil")}
+            accessibilityRole="button"
+            accessibilityLabel={t("home.openProfile")}
+            hitSlop={6}
+          >
+            <Avatar
+              size={36}
+              photoUrl={profile.photoUrl}
+              photoKey={profile.photoKey}
+              initials={profile.initials}
+              fill={softBg}
+              text={ink}
+              iconColor={palette.ink}
+            />
+          </Pressable>
         </View>
       </View>
 
@@ -91,8 +129,14 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.title, fontSize: 22, letterSpacing: -0.6, flex: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   round: { width: 42, height: 42, borderRadius: 21, overflow: "hidden" },
-  chip: { height: 42, minWidth: 52, borderRadius: 21, overflow: "hidden" },
+  chip: { height: 42, width: 52, borderRadius: 21, overflow: "hidden" },
   fill: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  chipText: { fontFamily: fonts.bodyBold, fontSize: 14, letterSpacing: 0.5 },
+  // Encimadas durante el cambio de idioma, por eso van centradas en posición absoluta
+  chipText: {
+    position: "absolute",
+    fontFamily: fonts.bodyBold,
+    fontSize: 14,
+    letterSpacing: 0.5,
+  },
   status: { fontFamily: fonts.bodyMedium, fontSize: 13, marginTop: 12, opacity: 0.75 },
 });

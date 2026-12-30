@@ -20,7 +20,23 @@ import {
 
 import { supabase } from "@/lib/supabase";
 
-export type Person = { fullName: string; role: "inspector" | "admin" };
+export type Person = {
+  fullName: string;
+  role: "inspector" | "admin";
+  /** Número de la persona en el servidor (su carpeta de fotos). null hasta la primera consulta */
+  personId: number | null;
+  /** Ruta de la foto en el bucket avatars, o null si no tiene */
+  avatarPath: string | null;
+};
+
+/** Una fila de my_access() en el servidor */
+type AccessRow = {
+  active: boolean;
+  full_name: string;
+  role: "inspector" | "admin";
+  person_id: number;
+  avatar_path: string | null;
+};
 
 export type AccessStatus = "loading" | "signed-out" | "active" | "revoked";
 
@@ -33,6 +49,8 @@ type AccessState = {
   /** Canjea el código en este dispositivo. Devuelve el motivo del error, o null si salió bien. */
   redeem: (code: string) => Promise<RedeemError | null>;
   signOut: () => Promise<void>;
+  /** Cambia datos de la persona en la app (y en lo guardado), ej. después de editar el perfil */
+  updatePerson: (patch: Partial<Person>) => void;
 };
 
 const STORAGE_KEY = "surveyor.access";
@@ -42,7 +60,12 @@ type Cached = { status: "active" | "revoked"; person: Person };
 function readCache(): Cached | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Cached) : null;
+    if (!raw) return null;
+    const cached = JSON.parse(raw) as Cached;
+    // Lo guardado por versiones anteriores no tenía número ni foto
+    const old: Partial<Person> = cached.person;
+    cached.person = { ...cached.person, personId: old.personId ?? null, avatarPath: old.avatarPath ?? null };
+    return cached;
   } catch {
     return null;
   }
@@ -88,17 +111,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       }
 
       // Después, preguntar al servidor si sigue activo
-      const { data: rows, error } = await supabase.rpc("my_access");
-      if (cancelled || error) return; // sin señal: seguimos con lo guardado
-      const row = Array.isArray(rows) ? rows[0] : null;
-      if (!row) {
-        apply(null);
-      } else {
-        apply({
-          status: row.active ? "active" : "revoked",
-          person: { fullName: row.full_name, role: row.role },
-        });
-      }
+      const fresh = await fetchAccess();
+      if (cancelled || fresh === undefined) return; // sin señal: seguimos con lo guardado
+      apply(fresh);
     })();
 
     return () => {
@@ -121,7 +136,15 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
       const row = Array.isArray(rows) ? rows[0] : null;
       if (!row) return "notValidated";
-      apply({ status: "active", person: { fullName: row.full_name, role: row.role } });
+
+      // 3. Traer los datos completos (número de persona y foto); si falla, alcanza con el canje
+      const fresh = await fetchAccess();
+      apply(
+        fresh ?? {
+          status: "active",
+          person: { fullName: row.full_name, role: row.role, personId: null, avatarPath: null },
+        },
+      );
       return null;
     },
     [apply],
@@ -132,9 +155,18 @@ export function AccessProvider({ children }: { children: ReactNode }) {
     apply(null);
   }, [apply]);
 
+  const updatePerson = useCallback((patch: Partial<Person>) => {
+    setPerson((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, ...patch };
+      writeCache({ status: "active", person: next });
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ status, person, redeem, signOut }),
-    [status, person, redeem, signOut],
+    () => ({ status, person, redeem, signOut, updatePerson }),
+    [status, person, redeem, signOut, updatePerson],
   );
 
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
@@ -144,6 +176,26 @@ export function useAccess() {
   const ctx = useContext(AccessContext);
   if (!ctx) throw new Error("useAccess tiene que usarse dentro de <AccessProvider>");
   return ctx;
+}
+
+/**
+ * Pregunta al servidor el acceso de este dispositivo.
+ * undefined = sin señal; null = el dispositivo no tiene persona (hay que ingresar de nuevo).
+ */
+async function fetchAccess(): Promise<Cached | null | undefined> {
+  const { data, error } = await supabase.rpc("my_access");
+  if (error) return undefined;
+  const row = (Array.isArray(data) ? data[0] : null) as AccessRow | null | undefined;
+  if (!row) return null;
+  return {
+    status: row.active ? "active" : "revoked",
+    person: {
+      fullName: row.full_name,
+      role: row.role,
+      personId: row.person_id ?? null,
+      avatarPath: row.avatar_path ?? null,
+    },
+  };
 }
 
 function errorFor(raw: string): RedeemError {

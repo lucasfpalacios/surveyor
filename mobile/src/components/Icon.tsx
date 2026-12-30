@@ -23,6 +23,12 @@ const icons = {
   check: { ios: "checkmark", android: "check", web: "check" },
   external: { ios: "arrow.up.right.square", android: "open_in_new", web: "open_in_new" },
   forward: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
+  close: { ios: "xmark", android: "close", web: "close" },
+  person: { ios: "person.fill", android: "person", web: "person" },
+  camera: { ios: "camera", android: "photo_camera", web: "photo_camera" },
+  mail: { ios: "envelope", android: "mail", web: "mail" },
+  refresh: { ios: "arrow.clockwise", android: "refresh", web: "refresh" },
+  trash: { ios: "trash", android: "delete", web: "delete" },
   logout: {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",
