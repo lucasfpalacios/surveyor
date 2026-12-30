@@ -1,0 +1,31 @@
+/**
+ * Íconos del sistema: SF Symbols en iPhone y Material Symbols en Android y web.
+ * Cada ícono de la app se nombra una sola vez acá.
+ */
+import { SymbolView } from "expo-symbols";
+import type { ColorValue } from "react-native";
+
+const icons = {
+  search: { ios: "magnifyingglass", android: "search", web: "search" },
+  home: { ios: "house.fill", android: "home", web: "home" },
+  contracts: { ios: "doc.text", android: "description", web: "description" },
+  calculate: { ios: "function", android: "calculate", web: "calculate" },
+  saved: { ios: "bookmark", android: "bookmark", web: "bookmark" },
+  grades: { ios: "list.bullet.rectangle", android: "checklist", web: "checklist" },
+  photos: { ios: "photo.on.rectangle", android: "photo_library", web: "photo_library" },
+  scale: { ios: "scalemass", android: "scale", web: "scale" },
+  convert: { ios: "arrow.left.arrow.right", android: "swap_horiz", web: "swap_horiz" },
+  logout: {
+    ios: "rectangle.portrait.and.arrow.right",
+    android: "logout",
+    web: "logout",
+  },
+} as const;
+
+export type IconName = keyof typeof icons;
+
+type Props = { name: IconName; size?: number; color: ColorValue };
+
+export function Icon({ name, size = 22, color }: Props) {
+  return <SymbolView name={icons[name]} size={size} tintColor={color} />;
+}
