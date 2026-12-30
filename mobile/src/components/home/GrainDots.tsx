@@ -1,5 +1,5 @@
 /**
- * Fila de puntos redondos, uno por grano. El del grano activo lleva un anillo.
+ * Fila de puntos redondos con borde blanco, uno por grano. El del grano activo lleva un anillo.
  * Tocar un punto lleva el carrusel a ese grano.
  */
 import { Image } from "expo-image";
@@ -43,7 +43,7 @@ function Dot({ commodity, index, onPress }: DotProps) {
       style={styles.slot}
     >
       <Animated.View style={[styles.ring, ring, ringOpacity]} />
-      <View style={[styles.dot, { backgroundColor: p.bg, borderColor: p.line }]}>
+      <View style={[styles.dot, { backgroundColor: p.bg }]}>
         {commodity.photoUrl && (
           <Image source={{ uri: commodity.photoUrl }} style={StyleSheet.absoluteFill} />
         )}
@@ -53,7 +53,8 @@ function Dot({ commodity, index, onPress }: DotProps) {
 }
 
 const SIZE = 34;
-const RING = SIZE + 10;
+// Anillo del grano activo, pegado al punto
+const RING = SIZE + 6;
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "center", gap: 6 },
@@ -69,7 +70,9 @@ const styles = StyleSheet.create({
     width: SIZE,
     height: SIZE,
     borderRadius: SIZE / 2,
-    borderWidth: 1,
+    // Borde blanco: así el punto del grano activo se distingue del fondo, que es del mismo color
+    borderWidth: 2,
+    borderColor: "#FFFFFF",
     overflow: "hidden",
   },
 });

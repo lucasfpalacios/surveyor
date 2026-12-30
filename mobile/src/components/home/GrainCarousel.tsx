@@ -30,8 +30,6 @@ export function GrainCarousel({ commodities, width, photoHeight, progress, ref }
     },
   });
 
-  const total = String(commodities.length).padStart(2, "0");
-
   return (
     <Animated.FlatList
       ref={ref}
@@ -43,21 +41,14 @@ export function GrainCarousel({ commodities, width, photoHeight, progress, ref }
       onScroll={onScroll}
       scrollEventThrottle={16}
       getItemLayout={(_, index) => ({ length: width, offset: width * index, index })}
-      renderItem={({ item, index }) => (
-        <GrainCard
-          commodity={item}
-          width={width}
-          height={photoHeight}
-          counter={`${String(index + 1).padStart(2, "0")} / ${total}`}
-        />
-      )}
+      renderItem={({ item }) => <GrainCard commodity={item} width={width} height={photoHeight} />}
     />
   );
 }
 
-type CardProps = { commodity: Commodity; width: number; height: number; counter: string };
+type CardProps = { commodity: Commodity; width: number; height: number };
 
-function GrainCard({ commodity, width, height, counter }: CardProps) {
+function GrainCard({ commodity, width, height }: CardProps) {
   // La tarjeta viaja con su página, así que usa siempre los colores de su grano
   const p = paletteFor(commodity);
   const { standard } = commodity;
@@ -81,10 +72,6 @@ function GrainCard({ commodity, width, height, counter }: CardProps) {
             </View>
           </View>
         )}
-
-        <View style={[styles.counter, { backgroundColor: p.ink }]}>
-          <Text style={[styles.counterText, { color: p.bg }]}>{counter}</Text>
-        </View>
 
         {standard && (
           <View style={[styles.pill, { backgroundColor: p.ink, maxWidth: width - 72 }]}>
@@ -110,16 +97,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bigGrainLine: { width: 10, height: 76, borderRadius: 5 },
-  counter: {
-    position: "absolute",
-    top: 16,
-    right: 16,
-    paddingHorizontal: 12,
-    height: 30,
-    borderRadius: 15,
-    justifyContent: "center",
-  },
-  counterText: { fontFamily: fonts.bodyBold, fontSize: 13, letterSpacing: 0.5 },
   pill: {
     position: "absolute",
     left: 16,
