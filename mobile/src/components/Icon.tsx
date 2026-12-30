@@ -18,6 +18,9 @@ const icons = {
   back: { ios: "chevron.left", android: "arrow_back", web: "arrow_back" },
   expand: { ios: "chevron.down", android: "expand_more", web: "expand_more" },
   collapse: { ios: "chevron.up", android: "expand_less", web: "expand_less" },
+  swap: { ios: "arrow.up.arrow.down", android: "swap_vert", web: "swap_vert" },
+  backspace: { ios: "delete.left", android: "backspace", web: "backspace" },
+  check: { ios: "checkmark", android: "check", web: "check" },
   logout: {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",

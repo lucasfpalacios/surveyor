@@ -1,19 +1,17 @@
 /**
  * Debajo del carrusel: el nombre del grano en grande, qué tiene su norma
- * y tres accesos: la norma, los rubros y la calculadora (esta todavía no abre nada).
+ * y tres accesos: la norma, los rubros y la calculadora que usa ese grano.
  */
 import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/Icon";
+import { toolForGrain } from "@/lib/calc/tools";
 import type { Commodity } from "@/lib/commodities";
 import { fonts, type GrainPalette } from "@/theme";
 
 import { useGrainColor, useSettleFade } from "./GrainColors";
-
-/** Granos que usan el conversor TC / SSS en lugar del peso hectolítrico */
-const USES_CONVERTER = new Set(["soja", "girasol"]);
 
 type Props = {
   commodity: Commodity;
@@ -30,6 +28,9 @@ export function GrainDetail({ commodity, palette }: Props) {
       ? "Base de comercialización y tolerancias de recibo"
       : "Grados, tolerancias y rubros";
 
+  // Soja y girasol → TC / SSS; el resto → peso hectolítrico
+  const tool = toolForGrain(commodity.id);
+
   const tiles: { icon: IconName; label: string; href?: Href }[] = [
     {
       icon: "grades",
@@ -41,9 +42,12 @@ export function GrainDetail({ commodity, palette }: Props) {
       label: "Rubros con fotos",
       href: { pathname: "/grano/[id]", params: { id: commodity.id, tab: "rubros" } },
     },
-    USES_CONVERTER.has(commodity.id)
-      ? { icon: "convert", label: "Conversor TC / SSS" }
-      : { icon: "scale", label: "Peso hectolítrico" },
+    {
+      ...(tool === "sss"
+        ? { icon: "convert" as const, label: "Conversor TC / SSS" }
+        : { icon: "scale" as const, label: "Peso hectolítrico" }),
+      href: { pathname: "/calcular", params: { tool, grain: commodity.id } },
+    },
   ];
 
   return (
@@ -81,7 +85,7 @@ function Tile({ icon, label, href, palette }: TileProps) {
       <Pressable
         onPress={href ? () => router.push(href) : undefined}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.tileInner, pressed && href && styles.pressed]}
+        style={({ pressed }) => [styles.tileInner, pressed && styles.pressed]}
       >
         <Animated.View style={[styles.tileIcon, iconBg]}>
           <Icon name={icon} size={18} color={palette.bg} />

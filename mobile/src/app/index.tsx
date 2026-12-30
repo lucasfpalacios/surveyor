@@ -109,7 +109,7 @@ function Home({
             </View>
           </ScrollView>
         </SafeAreaView>
-        <BottomNav palette={palette} />
+        <BottomNav current="/" palette={palette} grainId={commodity.id} />
       </Background>
     </GrainColorsProvider>
   );

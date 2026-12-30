@@ -42,7 +42,14 @@ export function Segmented<T extends string | number>({
               selected && { backgroundColor: p.ink },
             ]}
           >
-            <Text style={[styles.label, { color: selected ? p.bg : p.ink }]}>{o.label}</Text>
+            <Text
+              style={[styles.label, { color: selected ? p.bg : p.ink }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -52,7 +59,14 @@ export function Segmented<T extends string | number>({
 
 const styles = StyleSheet.create({
   tabs: { flexDirection: "row", padding: 4, borderRadius: 26 },
-  tab: { flex: 1, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  tab: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   chips: { flexDirection: "row", gap: 8 },
   chip: {
     minWidth: 64,

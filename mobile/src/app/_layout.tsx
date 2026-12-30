@@ -44,6 +44,7 @@ function Routes() {
       <Stack.Protected guard={active}>
         <Stack.Screen name="index" />
         <Stack.Screen name="grano/[id]" />
+        <Stack.Screen name="calcular" />
       </Stack.Protected>
       {/* Sin acceso: solo el ingreso */}
       <Stack.Protected guard={!active}>

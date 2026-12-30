@@ -1,28 +1,55 @@
 /**
  * Barra de navegación flotante con forma de píldora.
- * Por ahora solo de vista: Inicio está marcado y el resto todavía no abre nada.
+ * Inicio y Calcular ya abren su pantalla; Contratos y Guardados todavía no.
+ * Cada pantalla le dice a la barra cuál es su sección (`current`), y esa queda marcada.
  */
+import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/Icon";
+import { toolForGrain } from "@/lib/calc/tools";
 import { fonts, type GrainPalette } from "@/theme";
 
 import { useGrainColor } from "./GrainColors";
 
-const items: { icon: IconName; label: string }[] = [
-  { icon: "home", label: "Inicio" },
+type Item = { icon: IconName; label: string; path?: "/" | "/calcular" };
+
+const items: Item[] = [
+  { icon: "home", label: "Inicio", path: "/" },
   { icon: "contracts", label: "Contratos" },
-  { icon: "calculate", label: "Calcular" },
+  { icon: "calculate", label: "Calcular", path: "/calcular" },
   { icon: "saved", label: "Guardados" },
 ];
 
 /** Alto de la barra, para dejar lugar abajo del contenido */
 export const NAV_HEIGHT = 68;
 
-export function BottomNav({ palette }: { palette: GrainPalette }) {
+type Props = {
+  /** Sección de la pantalla que muestra la barra */
+  current: "/" | "/calcular";
+  palette: GrainPalette;
+  /** Grano que se está viendo: Calcular abre con su herramienta y sus colores */
+  grainId?: string;
+};
+
+export function BottomNav({ current, palette, grainId }: Props) {
   const insets = useSafeAreaInsets();
+
+  function open(path: Item["path"]) {
+    if (!path || path === current) return;
+    if (path === "/") {
+      // Vuelve al Inicio que ya está abierto, sin apilar otro
+      router.dismissTo("/");
+      return;
+    }
+    const href: Href = grainId
+      ? { pathname: "/calcular", params: { grain: grainId, tool: toolForGrain(grainId) } }
+      : "/calcular";
+    router.push(href);
+  }
+
   const navBg = useGrainColor("navBg", "backgroundColor");
   const activeBg = useGrainColor("bg", "backgroundColor");
   const activeText = useGrainColor("ink");
@@ -30,22 +57,28 @@ export function BottomNav({ palette }: { palette: GrainPalette }) {
 
   return (
     <Animated.View style={[styles.bar, { bottom: insets.bottom + 10 }, navBg]}>
-      {items.map((item, i) => {
-        const active = i === 0;
+      {items.map((item) => {
+        const active = item.path === current;
         return (
           <Pressable
             key={item.label}
+            onPress={() => open(item.path)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             style={styles.slot}
           >
-            <Animated.View style={[styles.item, active && activeBg]}>
+            <Animated.View style={styles.item}>
+              {/* Fondo del ítem marcado: se crea y se borra (un color animado que solo
+                  se quita del estilo queda pegado en la vista) */}
+              {active && <Animated.View style={[styles.highlight, activeBg]} />}
               <Icon
                 name={item.icon}
                 size={20}
                 color={active ? palette.ink : palette.navOff}
               />
               <Animated.Text
+                // Cambiar la clave recrea el texto, así no queda pegado el color anterior
+                key={active ? "on" : "off"}
                 style={[styles.label, active ? activeText : offText]}
                 numberOfLines={1}
               >
@@ -82,5 +115,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 2,
   },
+  highlight: { ...StyleSheet.absoluteFill, borderRadius: (NAV_HEIGHT - 12) / 2 },
   label: { fontFamily: fonts.bodySemi, fontSize: 11 },
 });
