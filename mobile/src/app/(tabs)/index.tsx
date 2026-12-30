@@ -2,7 +2,7 @@
  * Inicio: el carrusel de granos.
  * Al deslizar, toda la pantalla toma el color del grano que se está viendo.
  */
-import { StatusBar } from "expo-status-bar";
+import { useScrollToTop } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -13,12 +13,15 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
 import Animated, { useAnimatedReaction, useSharedValue } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { BottomNav, navSpace } from "@/components/home/BottomNav";
+import { ScreenStatusBar } from "@/components/ScreenStatusBar";
+import { useBarCarousel, useBarPalette } from "@/components/home/BarColors";
+import { navSpace } from "@/components/home/BottomNav";
 import { GrainCarousel } from "@/components/home/GrainCarousel";
 import { GrainColorsProvider, useGrainColor } from "@/components/home/GrainColors";
 import { GrainDetail } from "@/components/home/GrainDetail";
@@ -26,7 +29,7 @@ import { GrainDots } from "@/components/home/GrainDots";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { useLang } from "@/i18n";
 import { paletteFor, useCommodities, type Commodity } from "@/lib/commodities";
-import { fonts, grains, isDark } from "@/theme";
+import { fonts, grains } from "@/theme";
 
 export default function Index() {
   const { commodities, status, reload } = useCommodities();
@@ -52,6 +55,9 @@ function Home({
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const listRef = useRef<FlatList<Commodity>>(null);
+  // Tocar "Inicio" en la barra estando acá sube al principio
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useScrollToTop(scrollRef);
 
   // Posición del carrusel, con decimales (0 = primer grano)
   const progress = useSharedValue(0);
@@ -70,14 +76,18 @@ function Home({
   const commodity = commodities[safeIndex];
   const palette = palettes[safeIndex];
 
+  // La barra de abajo sigue al carrusel
+  useBarCarousel(palettes, progress, palette, commodity.id);
+
   const photoHeight = Math.round(Math.min(width - 40, height * 0.36));
 
   return (
     <GrainColorsProvider progress={progress} palettes={palettes}>
       <Background>
-        <StatusBar style={isDark(palette) ? "light" : "dark"} />
+        <ScreenStatusBar palette={palette} />
         <SafeAreaView edges={["top"]} style={styles.flex}>
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={{ paddingBottom: navSpace(insets.bottom) }}
             showsVerticalScrollIndicator={false}
           >
@@ -106,7 +116,6 @@ function Home({
             </View>
           </ScrollView>
         </SafeAreaView>
-        <BottomNav current="/" palette={palette} grainId={commodity.id} />
       </Background>
     </GrainColorsProvider>
   );
@@ -122,9 +131,10 @@ function Background({ children }: { children: React.ReactNode }) {
 function Waiting({ message, onRetry }: { message?: string; onRetry: () => void }) {
   const { t } = useLang();
   const g = grains.maiz;
+  useBarPalette(g);
   return (
     <View style={[styles.flex, styles.center, { backgroundColor: g.bg }]}>
-      <StatusBar style="dark" />
+      <ScreenStatusBar palette={g} />
       {message ? (
         <>
           <Text style={[styles.waitText, { color: g.ink }]}>{message}</Text>

@@ -45,11 +45,10 @@ function Routes() {
     <Stack screenOptions={{ headerShown: false }}>
       {/* Con acceso: la app */}
       <Stack.Protected guard={active}>
-        <Stack.Screen name="index" />
+        {/* Inicio, Contratos y Calcular, con la barra de abajo */}
+        <Stack.Screen name="(tabs)" />
+        {/* Se abren encima de las secciones, sin barra */}
         <Stack.Screen name="grano/[id]" />
-        <Stack.Screen name="calcular" />
-        <Stack.Screen name="contratos/index" />
-        <Stack.Screen name="contratos/[id]" />
         <Stack.Screen name="ajustes" />
       </Stack.Protected>
       {/* Sin acceso: solo el ingreso */}
