@@ -7,16 +7,16 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
+import { localized, useLang } from "@/i18n";
 import type { Factor, SubFactor } from "@/lib/standard";
 import { fonts, type GrainPalette } from "@/theme";
 
 type Props = { factors: Factor[]; palette: GrainPalette };
 
 export function FactorsTab({ factors, palette: p }: Props) {
+  const { t } = useLang();
   if (factors.length === 0) {
-    return (
-      <Text style={[styles.empty, { color: p.ink }]}>Este grano todavía no tiene rubros cargados.</Text>
-    );
+    return <Text style={[styles.empty, { color: p.ink }]}>{t("standard.noFactors")}</Text>;
   }
   return (
     <View style={styles.wrap}>
@@ -28,16 +28,19 @@ export function FactorsTab({ factors, palette: p }: Props) {
 }
 
 function FactorCard({ factor, palette: p }: { factor: Factor; palette: GrainPalette }) {
+  const { t, lang } = useLang();
   const [open, setOpen] = useState(false);
-  const hasChildren = factor.children.length > 0;
+  const count = factor.children.length;
+  const hasChildren = count > 0;
+  const description = localized(factor, "description", lang);
 
   const header = (
     <View style={styles.header}>
       <View style={styles.flex}>
-        <Text style={[styles.name, { color: p.ink }]}>{factor.name}</Text>
+        <Text style={[styles.name, { color: p.ink }]}>{localized(factor, "name", lang)}</Text>
         {hasChildren && (
           <Text style={[styles.count, { color: p.ink }]}>
-            {factor.children.length} subrubros
+            {count === 1 ? t("standard.subfactorsOne") : t("standard.subfactorsMany", { count })}
           </Text>
         )}
       </View>
@@ -60,8 +63,8 @@ function FactorCard({ factor, palette: p }: { factor: Factor; palette: GrainPale
       )}
 
       {/* Sin subrubros: su propia descripción */}
-      {!hasChildren && factor.description ? (
-        <Text style={[styles.description, { color: p.ink }]}>{factor.description}</Text>
+      {!hasChildren && description ? (
+        <Text style={[styles.description, { color: p.ink }]}>{description}</Text>
       ) : null}
 
       {open &&
@@ -71,6 +74,9 @@ function FactorCard({ factor, palette: p }: { factor: Factor; palette: GrainPale
 }
 
 function SubFactorRow({ item, palette: p }: { item: SubFactor; palette: GrainPalette }) {
+  const { t, lang } = useLang();
+  const name = localized(item, "name", lang);
+  const description = localized(item, "description", lang);
   return (
     <View style={[styles.sub, { borderTopColor: p.line }]}>
       <View style={[styles.thumb, { backgroundColor: p.bg }]}>
@@ -79,7 +85,7 @@ function SubFactorRow({ item, palette: p }: { item: SubFactor; palette: GrainPal
             source={{ uri: item.photoUrl }}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
-            accessibilityLabel={`Foto: ${item.name}`}
+            accessibilityLabel={t("standard.photo", { name })}
           />
         ) : (
           // Sin foto todavía: un grano dibujado en el color de la mercadería
@@ -89,10 +95,10 @@ function SubFactorRow({ item, palette: p }: { item: SubFactor; palette: GrainPal
         )}
       </View>
       <View style={styles.flex}>
-        <Text style={[styles.subName, { color: p.ink }]}>{item.name}</Text>
-        {item.description ? (
+        <Text style={[styles.subName, { color: p.ink }]}>{name}</Text>
+        {description ? (
           <Text style={[styles.description, styles.subDescription, { color: p.ink }]}>
-            {item.description}
+            {description}
           </Text>
         ) : null}
       </View>

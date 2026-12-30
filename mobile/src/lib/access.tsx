@@ -24,11 +24,14 @@ export type Person = { fullName: string; role: "inspector" | "admin" };
 
 export type AccessStatus = "loading" | "signed-out" | "active" | "revoked";
 
+/** Por qué no se pudo ingresar (cada motivo tiene su texto en los tres idiomas) */
+export type RedeemError = "invalidCode" | "disabled" | "offline" | "notValidated" | "generic";
+
 type AccessState = {
   status: AccessStatus;
   person: Person | null;
-  /** Canjea el código en este dispositivo. Devuelve un mensaje de error o null. */
-  redeem: (code: string) => Promise<string | null>;
+  /** Canjea el código en este dispositivo. Devuelve el motivo del error, o null si salió bien. */
+  redeem: (code: string) => Promise<RedeemError | null>;
   signOut: () => Promise<void>;
 };
 
@@ -109,15 +112,15 @@ export function AccessProvider({ children }: { children: ReactNode }) {
       const { data } = await supabase.auth.getSession();
       if (!data.session) {
         const { error } = await supabase.auth.signInAnonymously();
-        if (error) return messageFor(error.message);
+        if (error) return errorFor(error.message);
       }
 
       // 2. Canjear el código
       const { data: rows, error } = await supabase.rpc("redeem_invite", { code });
-      if (error) return messageFor(error.message);
+      if (error) return errorFor(error.message);
 
       const row = Array.isArray(rows) ? rows[0] : null;
-      if (!row) return "No pudimos validar el código. Probá de nuevo.";
+      if (!row) return "notValidated";
       apply({ status: "active", person: { fullName: row.full_name, role: row.role } });
       return null;
     },
@@ -143,15 +146,10 @@ export function useAccess() {
   return ctx;
 }
 
-function messageFor(raw: string): string {
-  if (raw.includes("invalid_code")) {
-    return "El código no es válido o fue dado de baja. Revisalo con el administrador.";
-  }
-  if (raw.toLowerCase().includes("anonymous")) {
-    return "El ingreso está desactivado en el servidor. Avisale al administrador.";
-  }
-  if (raw.toLowerCase().includes("network") || raw.toLowerCase().includes("fetch")) {
-    return "Sin conexión. La primera vez necesitás señal para ingresar.";
-  }
-  return "No pudimos ingresar. Probá de nuevo en un momento.";
+function errorFor(raw: string): RedeemError {
+  const text = raw.toLowerCase();
+  if (raw.includes("invalid_code")) return "invalidCode";
+  if (text.includes("anonymous")) return "disabled";
+  if (text.includes("network") || text.includes("fetch")) return "offline";
+  return "generic";
 }

@@ -1,26 +1,25 @@
 /**
  * Encabezado del Inicio: logo, "Surveyor", búsqueda y el chip de idioma.
- * El chip abre un menú chico con la persona que ingresó y "Cerrar sesión".
+ * El chip muestra el idioma actual (ES / EN / PT) y abre Ajustes.
  */
-import { useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { Icon } from "@/components/Icon";
-import { useAccess } from "@/lib/access";
+import { useLang } from "@/i18n";
 import { fonts, type GrainPalette } from "@/theme";
 
 import { useGrainColor } from "./GrainColors";
 
 type Props = {
-  /** Colores del grano que se está viendo (para íconos y el menú) */
+  /** Colores del grano que se está viendo (para los íconos) */
   palette: GrainPalette;
   status: "fresh" | "cached";
 };
 
 export function HomeHeader({ palette, status }: Props) {
-  const { person, signOut } = useAccess();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { t, lang } = useLang();
 
   const ink = useGrainColor("ink");
   const inkBg = useGrainColor("ink", "backgroundColor");
@@ -42,61 +41,31 @@ export function HomeHeader({ palette, status }: Props) {
         <View style={styles.actions}>
           {/* Búsqueda: todavía sin función */}
           <Animated.View style={[styles.round, softBg]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Buscar" style={styles.fill}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("common.search")}
+              style={styles.fill}
+            >
               <Icon name="search" size={20} color={palette.ink} />
             </Pressable>
           </Animated.View>
 
           <Animated.View style={[styles.chip, softBg]}>
             <Pressable
-              onPress={() => setMenuOpen(true)}
+              onPress={() => router.push("/ajustes")}
               accessibilityRole="button"
-              accessibilityLabel="Idioma y cuenta"
+              accessibilityLabel={t("home.languageChip")}
               style={styles.fill}
             >
-              <Animated.Text style={[styles.chipText, ink]}>ES</Animated.Text>
+              <Animated.Text style={[styles.chipText, ink]}>{lang.toUpperCase()}</Animated.Text>
             </Pressable>
           </Animated.View>
         </View>
       </View>
 
       <Animated.Text style={[styles.status, ink]}>
-        {status === "fresh"
-          ? "● Al día y disponible sin conexión"
-          : "● Sin conexión: mostrando lo guardado"}
+        {status === "fresh" ? t("common.upToDateLine") : t("common.cachedLine")}
       </Animated.Text>
-
-      {/* Menú del chip */}
-      <Modal
-        visible={menuOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setMenuOpen(false)}
-      >
-        <Pressable style={styles.backdrop} onPress={() => setMenuOpen(false)}>
-          <View style={[styles.menu, { backgroundColor: palette.navBg }]}>
-            <Text style={[styles.menuName, { color: palette.bg }]}>{person?.fullName}</Text>
-            <Text style={[styles.menuRole, { color: palette.navOff }]}>
-              {person?.role === "admin" ? "Administrador" : "Perito"}
-            </Text>
-            <Pressable
-              onPress={() => {
-                setMenuOpen(false);
-                signOut();
-              }}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.menuItem,
-                { backgroundColor: palette.bg },
-                pressed && styles.pressed,
-              ]}
-            >
-              <Icon name="logout" size={18} color={palette.ink} />
-              <Text style={[styles.menuItemText, { color: palette.ink }]}>Cerrar sesión</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -126,24 +95,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   chipText: { fontFamily: fonts.bodyBold, fontSize: 14, letterSpacing: 0.5 },
   status: { fontFamily: fonts.bodyMedium, fontSize: 13, marginTop: 12, opacity: 0.75 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.25)",
-    alignItems: "flex-end",
-    paddingTop: 110,
-    paddingHorizontal: 20,
-  },
-  menu: { width: 240, borderRadius: 24, padding: 16, gap: 2 },
-  menuName: { fontFamily: fonts.bodyBold, fontSize: 16 },
-  menuRole: { fontFamily: fonts.body, fontSize: 13, marginBottom: 12 },
-  menuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 46,
-    borderRadius: 23,
-    paddingHorizontal: 16,
-  },
-  menuItemText: { fontFamily: fonts.bodySemi, fontSize: 15 },
-  pressed: { opacity: 0.8 },
 });

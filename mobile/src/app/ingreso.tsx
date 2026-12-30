@@ -15,16 +15,18 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CODE_LENGTH, CodeInput, formatCode } from "@/components/CodeInput";
-import { useAccess } from "@/lib/access";
+import { LANG_NAMES, LANGS, setLanguage, useLang } from "@/i18n";
+import { useAccess, type RedeemError } from "@/lib/access";
 import { fonts, grains } from "@/theme";
 
 const g = grains.maiz;
 
 export default function Ingreso() {
   const { redeem, status } = useAccess();
+  const { t, lang } = useLang();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RedeemError | null>(null);
 
   const complete = code.length === CODE_LENGTH;
 
@@ -32,9 +34,9 @@ export default function Ingreso() {
     if (!complete || busy) return;
     setBusy(true);
     setError(null);
-    const message = await redeem(formatCode(code));
+    const problem = await redeem(formatCode(code));
     setBusy(false);
-    if (message) setError(message);
+    if (problem) setError(problem);
     // Si salió bien, la app pasa sola a la pantalla principal.
   }
 
@@ -52,20 +54,15 @@ export default function Ingreso() {
           </View>
 
           <Text style={styles.title}>Surveyor</Text>
-          <Text style={styles.lead}>
-            La guía del perito de granos.{"\n"}Ingresá con el código que te envió el
-            administrador.
-          </Text>
+          <Text style={styles.lead}>{t("login.lead")}</Text>
 
           {status === "revoked" && (
-            <Text style={styles.notice}>
-              Tu acceso fue dado de baja. Si es un error, hablá con el administrador.
-            </Text>
+            <Text style={styles.notice}>{t("login.revoked")}</Text>
           )}
 
           <CodeInput value={code} onChange={setCode} onSubmit={submit} palette={g} />
 
-          {error && <Text style={styles.error}>{error}</Text>}
+          {error && <Text style={styles.error}>{t(`login.errors.${error}`)}</Text>}
 
           <Pressable
             onPress={submit}
@@ -80,14 +77,36 @@ export default function Ingreso() {
             {busy ? (
               <ActivityIndicator color={g.bg} />
             ) : (
-              <Text style={styles.ctaText}>Ingresar</Text>
+              <Text style={styles.ctaText}>{t("login.submit")}</Text>
             )}
           </Pressable>
+
+          {/* Idioma: cambia toda la app en el momento */}
+          <View style={styles.langs}>
+            {LANGS.map((code) => {
+              const selected = code === lang;
+              return (
+                <Pressable
+                  key={code}
+                  onPress={() => setLanguage(code)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={({ pressed }) => [
+                    styles.lang,
+                    selected && styles.langSelected,
+                    pressed && styles.ctaPressed,
+                  ]}
+                >
+                  <Text style={[styles.langText, selected && styles.langTextSelected]}>
+                    {LANG_NAMES[code]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        <Text style={styles.foot}>
-          Solo necesitás conexión la primera vez. Después, todo funciona sin señal.
-        </Text>
+        <Text style={styles.foot}>{t("login.foot")}</Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -165,6 +184,17 @@ const styles = StyleSheet.create({
   ctaDisabled: { opacity: 0.45 },
   ctaPressed: { opacity: 0.85 },
   ctaText: { fontFamily: fonts.bodyBold, fontSize: 17, color: g.bg },
+  langs: { flexDirection: "row", gap: 8, marginTop: 18 },
+  lang: {
+    height: 38,
+    borderRadius: 19,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+    backgroundColor: g.soft,
+  },
+  langSelected: { backgroundColor: g.ink },
+  langText: { fontFamily: fonts.bodySemi, fontSize: 14, color: g.ink },
+  langTextSelected: { color: g.bg },
   foot: {
     fontFamily: fonts.body,
     fontSize: 13,

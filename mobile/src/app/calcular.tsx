@@ -21,14 +21,10 @@ import { BottomNav, navSpace } from "@/components/home/BottomNav";
 import { GrainColorsProvider } from "@/components/home/GrainColors";
 import { Segmented } from "@/components/standard/Segmented";
 import { isCalcTool, type CalcTool } from "@/lib/calc/tools";
-import { formatDecimal } from "@/lib/format";
+import { useLang } from "@/i18n";
+import { KG_HL_PER_LB_BU } from "@/lib/calc/testWeight";
+import { formatDecimal, formatNumber } from "@/lib/format";
 import { fonts, grains, isDark, type GrainId } from "@/theme";
-
-const tabs: { value: CalcTool; label: string }[] = [
-  { value: "sss", label: "TC / SSS" },
-  { value: "ph", label: "Peso hectolítrico" },
-  { value: "unidades", label: "Unidades" },
-];
 
 export default function Calcular() {
   const params = useLocalSearchParams<{ tool?: string; grain?: string }>();
@@ -36,6 +32,13 @@ export default function Calcular() {
   const p = grains[grain as GrainId];
   const [tool, setTool] = useState<CalcTool>(isCalcTool(params.tool) ? params.tool : "sss");
   const insets = useSafeAreaInsets();
+  const { t, lang } = useLang();
+
+  const tabs: { value: CalcTool; label: string }[] = [
+    { value: "sss", label: t("calc.tabs.sss") },
+    { value: "ph", label: t("calc.tabs.ph") },
+    { value: "unidades", label: t("calc.tabs.units") },
+  ];
 
   // La barra de abajo usa los colores animados del Inicio; acá queda fija en este grano
   const progress = useSharedValue(0);
@@ -49,7 +52,7 @@ export default function Calcular() {
         <StatusBar style={isDark(p) ? "light" : "dark"} />
         <SafeAreaView edges={["top"]} style={styles.flex}>
           <View style={[styles.body, { paddingBottom: navSpace(insets.bottom) - 8 }]}>
-            <Text style={[styles.title, { color: p.ink }]}>Calcular</Text>
+            <Text style={[styles.title, { color: p.ink }]}>{t("calc.title")}</Text>
 
             <View style={styles.tabs}>
               <Segmented options={tabs} value={tool} onChange={setTool} palette={p} />
@@ -63,7 +66,7 @@ export default function Calcular() {
                 config={testWeightConfig}
                 initialFrom="kg_hl"
                 initialTo="lb_bu"
-                factorLine={() => "1 lb/bushel = 1,2872 kg/hl"}
+                factorLine={() => `1 lb/bushel = ${formatNumber(KG_HL_PER_LB_BU, lang)} kg/hl`}
                 palette={p}
               />
             ) : (
@@ -73,10 +76,9 @@ export default function Calcular() {
                 initialFrom={massFrom}
                 initialTo={massFrom === "t" ? "lb" : "t"}
                 factorLine={(from, to) =>
-                  `1 ${shortName(massConfig, from)} = ${formatDecimal(
-                    massConfig.convert(1, from, to),
-                    { max: 6 },
-                  )} ${shortName(massConfig, to)}`
+                  `1 ${shortName(t, from)} = ${formatDecimal(massConfig.convert(1, from, to), lang, {
+                    max: 6,
+                  })} ${shortName(t, to)}`
                 }
                 palette={p}
               />

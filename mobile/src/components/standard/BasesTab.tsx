@@ -4,6 +4,7 @@
  */
 import { StyleSheet, Text, View } from "react-native";
 
+import { localized, useLang, type Lang } from "@/i18n";
 import { formatValue } from "@/lib/format";
 import type { Limit } from "@/lib/standard";
 import { fonts, type GrainPalette } from "@/theme";
@@ -13,13 +14,13 @@ import { NoteCard } from "./NoteCard";
 type Row = { label: string; base: string; tolerance: string };
 
 /** Junta la base y la tolerancia de cada rubro en una sola fila */
-function toRows(limits: Limit[]): Row[] {
+function toRows(limits: Limit[], lang: Lang): Row[] {
   const rows = new Map<string, Row>();
   for (const l of limits) {
-    const key = l.factorId !== null ? `f${l.factorId}` : `l${l.label}`;
-    const row = rows.get(key) ?? { label: l.label, base: "—", tolerance: "—" };
-    if (l.kind === "base") row.base = formatValue(l.value, l.unit);
-    if (l.kind === "tolerance") row.tolerance = formatValue(l.value, l.unit);
+    const key = l.factorId !== null ? `f${l.factorId}` : `l${l.label_es}`;
+    const row = rows.get(key) ?? { label: localized(l, "label", lang), base: "—", tolerance: "—" };
+    if (l.kind === "base") row.base = formatValue(l.value, l.unit, lang);
+    if (l.kind === "tolerance") row.tolerance = formatValue(l.value, l.unit, lang);
     rows.set(key, row);
   }
   return [...rows.values()];
@@ -28,15 +29,20 @@ function toRows(limits: Limit[]): Row[] {
 type Props = { limits: Limit[]; note: string; palette: GrainPalette };
 
 export function BasesTab({ limits, note, palette: p }: Props) {
-  const rows = toRows(limits);
+  const { t, lang } = useLang();
+  const rows = toRows(limits, lang);
 
   return (
     <View style={styles.wrap}>
       <View style={[styles.table, { backgroundColor: p.card }]}>
         <View style={styles.row}>
-          <Text style={[styles.head, styles.name, { color: p.ink }]}>Rubro</Text>
-          <Text style={[styles.head, styles.num, { color: p.ink }]}>Base</Text>
-          <Text style={[styles.head, styles.num, { color: p.ink }]}>Tolerancia</Text>
+          <Text style={[styles.head, styles.name, { color: p.ink }]}>
+            {t("standard.table.factor")}
+          </Text>
+          <Text style={[styles.head, styles.num, { color: p.ink }]}>{t("standard.table.base")}</Text>
+          <Text style={[styles.head, styles.num, { color: p.ink }]}>
+            {t("standard.table.tolerance")}
+          </Text>
         </View>
         {rows.map((r) => (
           <View
@@ -50,7 +56,7 @@ export function BasesTab({ limits, note, palette: p }: Props) {
         ))}
       </View>
 
-      <NoteCard title="A tener en cuenta" text={note} palette={p} />
+      <NoteCard title={t("standard.keepInMind")} text={note} palette={p} />
     </View>
   );
 }

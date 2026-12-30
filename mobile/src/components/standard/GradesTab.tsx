@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { localized, useLang } from "@/i18n";
 import { formatValue } from "@/lib/format";
 import type { Limit } from "@/lib/standard";
 import { fonts, type GrainPalette } from "@/theme";
@@ -12,16 +13,10 @@ import { fonts, type GrainPalette } from "@/theme";
 import { NoteCard } from "./NoteCard";
 import { Segmented } from "./Segmented";
 
-const prefix: Record<Limit["kind"], string> = {
-  min: "mín.",
-  max: "máx.",
-  base: "base",
-  tolerance: "tol.",
-};
-
 type Props = { limits: Limit[]; note: string; palette: GrainPalette };
 
 export function GradesTab({ limits, note, palette: p }: Props) {
+  const { t, lang } = useLang();
   // Grados que tiene la norma, en orden
   const grades = [...new Set(limits.map((l) => l.grade).filter((g) => g !== null))].sort(
     (a, b) => a - b,
@@ -34,7 +29,7 @@ export function GradesTab({ limits, note, palette: p }: Props) {
       {grades.length > 0 && (
         <Segmented
           variant="chips"
-          options={grades.map((g) => ({ value: g, label: `Grado ${g}` }))}
+          options={grades.map((g) => ({ value: g, label: t("standard.grade", { grade: g }) }))}
           value={grade}
           onChange={setGrade}
           palette={p}
@@ -43,23 +38,23 @@ export function GradesTab({ limits, note, palette: p }: Props) {
 
       <View style={[styles.list, { backgroundColor: p.card }]}>
         {rows.length === 0 ? (
-          <Text style={[styles.empty, { color: p.ink }]}>Sin valores cargados para este grado.</Text>
+          <Text style={[styles.empty, { color: p.ink }]}>{t("standard.noValues")}</Text>
         ) : (
           rows.map((l, i) => (
             <View
-              key={`${l.label}-${l.kind}`}
+              key={`${l.label_es}-${l.kind}`}
               style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: p.line }]}
             >
-              <Text style={[styles.label, { color: p.ink }]}>{l.label}</Text>
+              <Text style={[styles.label, { color: p.ink }]}>{localized(l, "label", lang)}</Text>
               <Text style={[styles.value, { color: p.ink }]}>
-                {prefix[l.kind]} {formatValue(l.value, l.unit)}
+                {t(`standard.limit.${l.kind}`)} {formatValue(l.value, l.unit, lang)}
               </Text>
             </View>
           ))
         )}
       </View>
 
-      <NoteCard title="Fuera de estándar" text={note} palette={p} />
+      <NoteCard title={t("standard.outOfStandard")} text={note} palette={p} />
     </View>
   );
 }

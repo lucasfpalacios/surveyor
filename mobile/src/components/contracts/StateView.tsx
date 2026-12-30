@@ -3,6 +3,7 @@
  */
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useLang } from "@/i18n";
 import { fonts, type GrainPalette } from "@/theme";
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function StateView({ palette: p, message, onRetry }: Props) {
+  const { t } = useLang();
   return (
     <View style={styles.center}>
       {message ? (
@@ -28,7 +30,7 @@ export function StateView({ palette: p, message, onRetry }: Props) {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.retryText, { color: p.bg }]}>Reintentar</Text>
+              <Text style={[styles.retryText, { color: p.bg }]}>{t("common.retry")}</Text>
             </Pressable>
           )}
         </>

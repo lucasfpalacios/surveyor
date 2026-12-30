@@ -3,22 +3,27 @@
  *
  * Igual que con los granos del Inicio, se guarda una copia por grano en el
  * dispositivo: la pantalla abre sin señal con lo último descargado.
+ * Los textos vienen en los tres idiomas (_es, _en, _pt); se elige al mostrarlos.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
+import type { Texts } from "@/i18n/localized";
+import { useCached } from "@/lib/cached";
 import { photoUrlFor, type StandardKind } from "@/lib/commodities";
 import { supabase } from "@/lib/supabase";
 
-const cacheKey = (commodityId: string) => `surveyor.standard.${commodityId}`;
+/** "v2": la copia guardada antes de los tres idiomas se descarta */
+const cacheKey = (commodityId: string) => `surveyor.standard.v2.${commodityId}`;
 
 export type LimitKind = "min" | "max" | "base" | "tolerance";
 
-/** Un valor de la norma, ej. "Granos dañados, grado 2: máximo 5 %" */
-export type Limit = {
+/**
+ * Un valor de la norma, ej. "Granos dañados, grado 2: máximo 5 %".
+ * label_*: el nombre del rubro, o el texto cargado en la norma (ej. "Humedad").
+ */
+export type Limit = Texts<"label"> & {
   /** Rubro al que corresponde, o null si es un valor suelto (ej. humedad) */
   factorId: number | null;
-  /** Nombre a mostrar: el del rubro o el texto cargado en la norma */
-  label: string;
   grade: number | null;
   kind: LimitKind;
   value: number;
@@ -27,52 +32,43 @@ export type Limit = {
 };
 
 /** Un subrubro, ej. "Fermentados" dentro de "Granos dañados" */
-export type SubFactor = {
-  id: number;
-  name: string;
-  description: string;
-  photoUrl: string | null;
-};
+export type SubFactor = Texts<"name"> &
+  Texts<"description"> & {
+    id: number;
+    photoUrl: string | null;
+  };
 
 /** Un rubro y sus subrubros (si tiene) */
 export type Factor = SubFactor & { children: SubFactor[] };
 
-export type StandardData = {
+export type StandardData = Texts<"name"> & {
   commodityId: string;
-  commodityName: string;
   colorBg: string;
   colorInk: string;
   /** null si el grano todavía no tiene norma cargada */
-  standard: {
-    code: string;
-    resolution: string | null;
-    kind: StandardKind;
-    note: string;
-    limits: Limit[];
-  } | null;
+  standard:
+    | (Texts<"note"> & {
+        code: string;
+        resolution: string | null;
+        kind: StandardKind;
+        limits: Limit[];
+      })
+    | null;
   factors: Factor[];
 };
 
-/**
- * - loading: todavía no hay nada para mostrar
- * - fresh: recién descargado
- * - cached: sin señal, se muestra lo guardado
- * - error: sin señal y sin nada guardado
- */
-export type StandardStatus = "loading" | "fresh" | "cached" | "error";
+export type { CachedStatus as StandardStatus } from "@/lib/cached";
 
-type FactorRow = {
-  id: number;
-  parent_id: number | null;
-  name_es: string;
-  description_es: string;
-  photo_path: string | null;
-  sort_order: number;
-};
+type FactorRow = Texts<"name"> &
+  Texts<"description"> & {
+    id: number;
+    parent_id: number | null;
+    photo_path: string | null;
+    sort_order: number;
+  };
 
-type LimitRow = {
+type LimitRow = Texts<"label"> & {
   factor_id: number | null;
-  label_es: string;
   grade: number | null;
   kind: LimitKind;
   value: number | string;
@@ -80,44 +76,29 @@ type LimitRow = {
   sort_order: number;
 };
 
-type CommodityRow = {
+type CommodityRow = Texts<"name"> & {
   id: string;
-  name_es: string;
   color_bg: string;
   color_ink: string;
-  standards: {
+  standards: (Texts<"note"> & {
     code: string;
     resolution: string | null;
     kind: StandardKind;
-    note_es: string;
     standard_limits: LimitRow[];
-  }[];
+  })[];
 };
-
-function readCache(commodityId: string): StandardData | null {
-  try {
-    const raw = localStorage.getItem(cacheKey(commodityId));
-    return raw ? (JSON.parse(raw) as StandardData) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(value: StandardData) {
-  try {
-    localStorage.setItem(cacheKey(value.commodityId), JSON.stringify(value));
-  } catch {
-    // Sin almacenamiento (por ejemplo, en el servidor web): no se guarda.
-  }
-}
 
 /** Arma el árbol: cada rubro con sus subrubros, en orden */
 function buildFactors(rows: FactorRow[]): Factor[] {
   const sorted = [...rows].sort((a, b) => a.sort_order - b.sort_order);
   const toSub = (r: FactorRow): SubFactor => ({
     id: r.id,
-    name: r.name_es,
-    description: r.description_es,
+    name_es: r.name_es,
+    name_en: r.name_en,
+    name_pt: r.name_pt,
+    description_es: r.description_es,
+    description_en: r.description_en,
+    description_pt: r.description_pt,
     photoUrl: photoUrlFor(r.photo_path),
   });
   return sorted
@@ -128,32 +109,48 @@ function buildFactors(rows: FactorRow[]): Factor[] {
     }));
 }
 
-/** Descarga la norma del servidor. Devuelve null si no hay señal o no existe el grano. */
+/** Nombre de un valor: si es de un rubro, el nombre del rubro; si no, su propio texto */
+function limitLabels(l: LimitRow, factors: Map<number, FactorRow>): Texts<"label"> {
+  const f = l.factor_id !== null ? factors.get(l.factor_id) : undefined;
+  if (!f) return { label_es: l.label_es, label_en: l.label_en, label_pt: l.label_pt };
+  return { label_es: f.name_es, label_en: f.name_en, label_pt: f.name_pt };
+}
+
+/**
+ * Descarga la norma del servidor.
+ * Si no hay señal, lanza un error; si el grano no existe, devuelve null.
+ */
 async function fetchStandard(commodityId: string): Promise<StandardData | null> {
   const [commodity, factors] = await Promise.all([
     supabase
       .from("commodities")
       .select(
-        "id, name_es, color_bg, color_ink, standards(code, resolution, kind, note_es, standard_limits(factor_id, label_es, grade, kind, value, unit, sort_order))",
+        "id, name_es, name_en, name_pt, color_bg, color_ink, standards(code, resolution, kind, note_es, note_en, note_pt, standard_limits(factor_id, label_es, label_en, label_pt, grade, kind, value, unit, sort_order))",
       )
       .eq("id", commodityId)
       .maybeSingle(),
     supabase
       .from("factors")
-      .select("id, parent_id, name_es, description_es, photo_path, sort_order")
+      .select(
+        "id, parent_id, name_es, name_en, name_pt, description_es, description_en, description_pt, photo_path, sort_order",
+      )
       .eq("commodity_id", commodityId),
   ]);
 
-  if (commodity.error || factors.error || !commodity.data) return null;
+  if (commodity.error) throw commodity.error;
+  if (factors.error) throw factors.error;
+  if (!commodity.data) return null;
 
   const row = commodity.data as CommodityRow;
   const factorRows = (factors.data ?? []) as FactorRow[];
-  const names = new Map(factorRows.map((f) => [f.id, f.name_es]));
+  const byId = new Map(factorRows.map((f) => [f.id, f]));
   const first = row.standards?.[0];
 
   return {
     commodityId: row.id,
-    commodityName: row.name_es,
+    name_es: row.name_es,
+    name_en: row.name_en,
+    name_pt: row.name_pt,
     colorBg: row.color_bg,
     colorInk: row.color_ink,
     standard: first
@@ -161,11 +158,13 @@ async function fetchStandard(commodityId: string): Promise<StandardData | null> 
           code: first.code,
           resolution: first.resolution,
           kind: first.kind,
-          note: first.note_es,
+          note_es: first.note_es,
+          note_en: first.note_en,
+          note_pt: first.note_pt,
           limits: first.standard_limits
             .map((l) => ({
+              ...limitLabels(l, byId),
               factorId: l.factor_id,
-              label: (l.factor_id !== null && names.get(l.factor_id)) || l.label_es,
               grade: l.grade,
               kind: l.kind,
               value: Number(l.value),
@@ -180,28 +179,6 @@ async function fetchStandard(commodityId: string): Promise<StandardData | null> 
 }
 
 export function useStandard(commodityId: string) {
-  // Primero, lo guardado en el dispositivo (funciona sin señal)
-  const [data, setData] = useState<StandardData | null>(() => readCache(commodityId));
-  const [status, setStatus] = useState<StandardStatus>(() => (data ? "cached" : "loading"));
-
-  // Después, lo último del servidor
-  const apply = useCallback((fresh: StandardData | null) => {
-    if (!fresh) {
-      setStatus((prev) => (prev === "loading" || prev === "error" ? "error" : "cached"));
-      return;
-    }
-    writeCache(fresh);
-    setData(fresh);
-    setStatus("fresh");
-  }, []);
-
-  useEffect(() => {
-    fetchStandard(commodityId).then(apply);
-  }, [commodityId, apply]);
-
-  const reload = useCallback(() => {
-    fetchStandard(commodityId).then(apply);
-  }, [commodityId, apply]);
-
-  return { data, status, reload };
+  const fetcher = useCallback(() => fetchStandard(commodityId), [commodityId]);
+  return useCached<StandardData>(cacheKey(commodityId), fetcher);
 }

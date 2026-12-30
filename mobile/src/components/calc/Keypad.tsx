@@ -4,12 +4,15 @@
  *   4 5 6 ⇅
  *   1 2 3 AC
  *   0 00 , =
- * La coma es el separador decimal. "=" está solo por diseño: no hace nada.
+ * La tecla decimal muestra la coma o el punto según el idioma.
+ * "=" está solo por diseño: no hace nada.
  */
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
+import { useLang } from "@/i18n";
 import type { TypingKey } from "@/lib/calc/keypad";
+import { decimalSeparator } from "@/lib/format";
 import { fonts, type GrainPalette } from "@/theme";
 
 type Key = TypingKey | "swap" | "equals";
@@ -18,7 +21,7 @@ const rows: Key[][] = [
   ["7", "8", "9", "back"],
   ["4", "5", "6", "swap"],
   ["1", "2", "3", "clear"],
-  ["0", "00", ",", "equals"],
+  ["0", "00", "decimal", "equals"],
 ];
 
 type Props = {
@@ -30,6 +33,14 @@ type Props = {
 };
 
 export function Keypad({ onKey, onSwap, swapLabel, palette: p }: Props) {
+  const { t, lang } = useLang();
+  const labels: Record<"back" | "clear" | "decimal" | "equals", string> = {
+    back: t("calc.keys.back"),
+    clear: t("calc.keys.clear"),
+    decimal: t("calc.keys.decimal"),
+    equals: t("calc.keys.equals"),
+  };
+
   return (
     <View style={styles.pad}>
       {rows.map((row, r) => (
@@ -43,7 +54,7 @@ export function Keypad({ onKey, onSwap, swapLabel, palette: p }: Props) {
                 disabled={isEquals}
                 onPress={() => (key === "swap" ? onSwap() : !isEquals && onKey(key))}
                 accessibilityRole="button"
-                accessibilityLabel={labelFor(key, swapLabel)}
+                accessibilityLabel={key === "swap" ? swapLabel : (labels[key as keyof typeof labels] ?? key)}
                 style={({ pressed }) => [
                   styles.key,
                   { backgroundColor: isAction ? p.soft : p.card },
@@ -57,7 +68,13 @@ export function Keypad({ onKey, onSwap, swapLabel, palette: p }: Props) {
                   <Icon name="swap" size={22} color={p.ink} />
                 ) : (
                   <Text style={[styles.text, isAction && styles.small, { color: p.ink }]}>
-                    {key === "clear" ? "AC" : key === "equals" ? "=" : key}
+                    {key === "clear"
+                      ? "AC"
+                      : key === "equals"
+                        ? "="
+                        : key === "decimal"
+                          ? decimalSeparator(lang)
+                          : key}
                   </Text>
                 )}
               </Pressable>
@@ -67,15 +84,6 @@ export function Keypad({ onKey, onSwap, swapLabel, palette: p }: Props) {
       ))}
     </View>
   );
-}
-
-function labelFor(key: Key, swapLabel: string) {
-  if (key === "back") return "Borrar";
-  if (key === "clear") return "Borrar todo";
-  if (key === "swap") return swapLabel;
-  if (key === ",") return "Coma";
-  if (key === "equals") return "Igual";
-  return key;
 }
 
 const styles = StyleSheet.create({

@@ -14,6 +14,15 @@ import { useCallback, useEffect, useState } from "react";
 
 export type CachedStatus = "loading" | "fresh" | "cached" | "error";
 
+/** Cuándo fue la última descarga que salió bien (para Ajustes) */
+const LAST_SYNC_KEY = "surveyor.lastSync";
+
+/** Fecha y hora de la última descarga que salió bien, o null si nunca hubo una */
+export function readLastSync(): Date | null {
+  const at = readCache<number>(LAST_SYNC_KEY);
+  return typeof at === "number" ? new Date(at) : null;
+}
+
 function readCache<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key);
@@ -43,6 +52,7 @@ export function useCached<T>(key: string, fetcher: () => Promise<T | null>) {
   const onResult = useCallback(
     (fresh: T | null) => {
       writeCache(key, fresh);
+      writeCache(LAST_SYNC_KEY, Date.now());
       setData(fresh);
       setStatus("fresh");
     },

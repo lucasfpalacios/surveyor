@@ -9,6 +9,7 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/Icon";
+import { useLang } from "@/i18n";
 import { toolForGrain } from "@/lib/calc/tools";
 import { fonts, type GrainPalette } from "@/theme";
 
@@ -16,13 +17,13 @@ import { useGrainColor } from "./GrainColors";
 
 type Section = "/" | "/contratos" | "/calcular";
 
-type Item = { icon: IconName; label: string; path?: Section };
+type Item = { icon: IconName; label: "home" | "contracts" | "calculate" | "saved"; path?: Section };
 
 const items: Item[] = [
-  { icon: "home", label: "Inicio", path: "/" },
-  { icon: "contracts", label: "Contratos", path: "/contratos" },
-  { icon: "calculate", label: "Calcular", path: "/calcular" },
-  { icon: "saved", label: "Guardados" },
+  { icon: "home", label: "home", path: "/" },
+  { icon: "contracts", label: "contracts", path: "/contratos" },
+  { icon: "calculate", label: "calculate", path: "/calcular" },
+  { icon: "saved", label: "saved" },
 ];
 
 /** Alto de la barra, para dejar lugar abajo del contenido */
@@ -40,6 +41,7 @@ type Props = {
 
 export function BottomNav({ current, nested = false, palette, grainId }: Props) {
   const insets = useSafeAreaInsets();
+  const { t } = useLang();
 
   function open(path: Item["path"]) {
     if (!path) return;
@@ -95,7 +97,7 @@ export function BottomNav({ current, nested = false, palette, grainId }: Props) 
                 style={[styles.label, active ? activeText : offText]}
                 numberOfLines={1}
               >
-                {item.label}
+                {t(`nav.${item.label}`)}
               </Animated.Text>
             </Animated.View>
           </Pressable>

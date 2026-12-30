@@ -15,6 +15,7 @@ import { TermsCard } from "@/components/contracts/TermsCard";
 import { BottomNav, navSpace } from "@/components/home/BottomNav";
 import { FixedGrainColors } from "@/components/home/GrainColors";
 import { TopBar } from "@/components/standard/TopBar";
+import { localized, useLang } from "@/i18n";
 import { contractPalette, useContract } from "@/lib/contracts";
 import { fonts, grains, isDark } from "@/theme";
 
@@ -22,6 +23,7 @@ export default function Contrato() {
   const params = useLocalSearchParams<{ id: string }>();
   const { data, status, reload } = useContract(Number(params.id));
   const insets = useSafeAreaInsets();
+  const { t, lang } = useLang();
 
   const p = data ? contractPalette(data) : grains.trigo;
 
@@ -31,7 +33,7 @@ export default function Contrato() {
         <StatusBar style={isDark(p) ? "light" : "dark"} />
         <SafeAreaView edges={["top"]} style={styles.flex}>
           <View style={styles.bar}>
-            <TopBar palette={p} title="Contratos" />
+            <TopBar palette={p} title={t("contracts.title")} />
           </View>
 
           {!data ? (
@@ -39,9 +41,9 @@ export default function Contrato() {
               palette={p}
               message={
                 status === "error"
-                  ? "Sin conexión. La primera vez necesitás señal para descargar este contrato."
+                  ? t("contracts.offlineFirstDetail")
                   : status === "fresh"
-                    ? "Este contrato no está disponible."
+                    ? t("contracts.notAvailable")
                     : undefined
               }
               onRetry={status === "error" ? reload : undefined}
@@ -61,19 +63,23 @@ export default function Contrato() {
                   {data.code}
                 </Text>
                 {!data.published && (
-                  <Text style={[styles.meta, { color: p.ink }]}>Borrador: los peritos todavía no lo ven.</Text>
+                  <Text style={[styles.meta, { color: p.ink }]}>{t("contracts.draftNote")}</Text>
                 )}
                 {status === "cached" && (
-                  <Text style={[styles.meta, { color: p.ink }]}>
-                    ● Sin conexión: mostrando lo guardado
-                  </Text>
+                  <Text style={[styles.meta, { color: p.ink }]}>{t("common.cachedLine")}</Text>
                 )}
-                {data.summary ? (
-                  <Text style={[styles.summary, { color: p.ink }]}>{data.summary}</Text>
+                {localized(data, "summary", lang) ? (
+                  <Text style={[styles.summary, { color: p.ink }]}>
+                    {localized(data, "summary", lang)}
+                  </Text>
                 ) : null}
               </View>
 
-              <TermsCard title={data.section} terms={data.terms} palette={p} />
+              <TermsCard
+                title={localized(data, "section", lang)}
+                terms={data.terms}
+                palette={p}
+              />
 
               {data.officialUrl && <OfficialLink url={data.officialUrl} palette={p} />}
 

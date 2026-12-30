@@ -5,6 +5,7 @@
 import { useRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
 
+import { useLang } from "@/i18n";
 import { fonts, type GrainPalette } from "@/theme";
 
 export const CODE_LENGTH = 6;
@@ -27,13 +28,14 @@ type Props = {
 };
 
 export function CodeInput({ value, onChange, onSubmit, palette }: Props) {
+  const { t } = useLang();
   const input = useRef<TextInputInstance>(null);
   const chars = Array.from({ length: CODE_LENGTH }, (_, i) => value[i] ?? "");
 
   return (
     <Pressable
       onPress={() => input.current?.focus()}
-      accessibilityLabel="Código de invitación"
+      accessibilityLabel={t("login.codeLabel")}
       style={styles.row}
     >
       {chars.map((char, i) => (

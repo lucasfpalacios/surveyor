@@ -8,13 +8,13 @@ import { applyKey, type TypingKey } from "../keypad";
 const type = (keys: TypingKey[], start = "") => keys.reduce(applyKey, start);
 
 describe("teclado de Calcular", () => {
-  test("arma un número con coma decimal", () => {
-    expect(type(["1", "1", ",", "5"])).toBe("11,5");
+  test("arma un número con decimales (se guarda con punto)", () => {
+    expect(type(["1", "1", "decimal", "5"])).toBe("11.5");
   });
 
-  test("sin ceros adelante y una sola coma", () => {
+  test("sin ceros adelante y un solo separador decimal", () => {
     expect(type(["0", "0", "7"])).toBe("7");
-    expect(type([",", "5", ",", "2"])).toBe("0,52");
+    expect(type(["decimal", "5", "decimal", "2"])).toBe("0.52");
   });
 
   test("00 agrega dos ceros, salvo al principio", () => {
@@ -29,6 +29,6 @@ describe("teclado de Calcular", () => {
 
   test("respeta los límites de largo", () => {
     expect(type(Array(12).fill("9"))).toBe("999999999");
-    expect(type(["1", ",", "1", "2", "3", "4", "5"])).toBe("1,1234");
+    expect(type(["1", "decimal", "1", "2", "3", "4", "5"])).toBe("1.1234");
   });
 });

@@ -5,61 +5,73 @@
  *
  * Los contratos en borrador solo los reciben los administradores: el servidor
  * se los oculta a los peritos.
+ * Los textos vienen en los tres idiomas (_es, _en, _pt); se elige al mostrarlos.
  */
 import { useCallback } from "react";
 
+import type { Texts } from "@/i18n/localized";
 import { useCached } from "@/lib/cached";
 import { paletteFor } from "@/lib/commodities";
 import { supabase } from "@/lib/supabase";
 import { grains, type GrainPalette } from "@/theme";
 
-export type ContractSummary = {
+export type ContractSummary = Texts<"section"> & {
   id: number;
   code: string;
-  section: string;
   published: boolean;
   /** Grano del contrato, o null si sirve para todos (ej. GAFTA) */
-  commodity: { id: string; name: string; colorBg: string; colorInk: string } | null;
+  commodity: (Texts<"name"> & { id: string; colorBg: string; colorInk: string }) | null;
 };
 
-export type ContractTerm = { label: string; value: string };
+/** Un valor del contrato; `value` ya viene escrito (ej. "18,5 %") */
+export type ContractTerm = Texts<"label"> & { value: string };
 
-export type ContractDetail = ContractSummary & {
-  summary: string;
-  officialUrl: string | null;
-  hasSamplingCalculator: boolean;
-  terms: ContractTerm[];
-};
+export type ContractDetail = ContractSummary &
+  Texts<"summary"> & {
+    officialUrl: string | null;
+    hasSamplingCalculator: boolean;
+    terms: ContractTerm[];
+  };
 
-type CommodityRef = { id: string; name_es: string; color_bg: string; color_ink: string };
+type CommodityRef = Texts<"name"> & { id: string; color_bg: string; color_ink: string };
 
-type SummaryRow = {
+type SummaryRow = Texts<"section"> & {
   id: number;
   code: string;
-  section_es: string;
   published: boolean;
   // Supabase puede devolver el grano como objeto o como lista de uno
   commodities: CommodityRef | CommodityRef[] | null;
 };
 
-type DetailRow = SummaryRow & {
-  summary_es: string;
-  official_url: string | null;
-  has_sampling_calculator: boolean;
-  contract_terms: { label_es: string; value: string; sort_order: number }[] | null;
-};
+type DetailRow = SummaryRow &
+  Texts<"summary"> & {
+    official_url: string | null;
+    has_sampling_calculator: boolean;
+    contract_terms: (Texts<"label"> & { value: string; sort_order: number })[] | null;
+  };
 
 const SUMMARY_COLUMNS =
-  "id, code, section_es, published, commodities(id, name_es, color_bg, color_ink)";
+  "id, code, section_es, section_en, section_pt, published, commodities(id, name_es, name_en, name_pt, color_bg, color_ink)";
 
 function toSummary(row: SummaryRow): ContractSummary {
   const c = Array.isArray(row.commodities) ? row.commodities[0] : row.commodities;
   return {
     id: row.id,
     code: row.code,
-    section: row.section_es,
+    section_es: row.section_es,
+    section_en: row.section_en,
+    section_pt: row.section_pt,
     published: row.published,
-    commodity: c ? { id: c.id, name: c.name_es, colorBg: c.color_bg, colorInk: c.color_ink } : null,
+    commodity: c
+      ? {
+          id: c.id,
+          name_es: c.name_es,
+          name_en: c.name_en,
+          name_pt: c.name_pt,
+          colorBg: c.color_bg,
+          colorInk: c.color_ink,
+        }
+      : null,
   };
 }
 
@@ -79,7 +91,8 @@ export function useContracts() {
     return ((data ?? []) as SummaryRow[]).map(toSummary);
   }, []);
 
-  return useCached<ContractSummary[]>("surveyor.contracts", fetcher);
+  // "v2": la copia guardada antes de los tres idiomas se descarta
+  return useCached<ContractSummary[]>("surveyor.contracts.v2", fetcher);
 }
 
 /** Un contrato con sus valores. `data` es null si no existe o no está disponible. */
@@ -89,7 +102,7 @@ export function useContract(id: number) {
     const { data, error } = await supabase
       .from("contracts")
       .select(
-        `${SUMMARY_COLUMNS}, summary_es, official_url, has_sampling_calculator, contract_terms(label_es, value, sort_order)`,
+        `${SUMMARY_COLUMNS}, summary_es, summary_en, summary_pt, official_url, has_sampling_calculator, contract_terms(label_es, label_en, label_pt, value, sort_order)`,
       )
       .eq("id", id)
       .maybeSingle();
@@ -99,14 +112,22 @@ export function useContract(id: number) {
     const row = data as DetailRow;
     return {
       ...toSummary(row),
-      summary: row.summary_es,
+      summary_es: row.summary_es,
+      summary_en: row.summary_en,
+      summary_pt: row.summary_pt,
       officialUrl: row.official_url,
       hasSamplingCalculator: row.has_sampling_calculator,
       terms: [...(row.contract_terms ?? [])]
         .sort((a, b) => a.sort_order - b.sort_order)
-        .map((t) => ({ label: t.label_es, value: t.value })),
+        .map((t) => ({
+          label_es: t.label_es,
+          label_en: t.label_en,
+          label_pt: t.label_pt,
+          value: t.value,
+        })),
     } satisfies ContractDetail;
   }, [id]);
 
-  return useCached<ContractDetail>(`surveyor.contract.${id}`, fetcher);
+  // "v2": la copia guardada antes de los tres idiomas se descarta
+  return useCached<ContractDetail>(`surveyor.contract.v2.${id}`, fetcher);
 }

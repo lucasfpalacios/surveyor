@@ -1,3 +1,6 @@
+// Idiomas: tiene que cargarse antes que cualquier pantalla
+import "@/i18n";
+
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -47,6 +50,7 @@ function Routes() {
         <Stack.Screen name="calcular" />
         <Stack.Screen name="contratos/index" />
         <Stack.Screen name="contratos/[id]" />
+        <Stack.Screen name="ajustes" />
       </Stack.Protected>
       {/* Sin acceso: solo el ingreso */}
       <Stack.Protected guard={!active}>

@@ -5,9 +5,12 @@ import * as WebBrowser from "expo-web-browser";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
+import { useLang } from "@/i18n";
 import { fonts, type GrainPalette } from "@/theme";
 
 export function OfficialLink({ url, palette: p }: { url: string; palette: GrainPalette }) {
+  const { t } = useLang();
+
   async function open() {
     try {
       await WebBrowser.openBrowserAsync(url);
@@ -21,13 +24,13 @@ export function OfficialLink({ url, palette: p }: { url: string; palette: GrainP
       <Pressable
         onPress={open}
         accessibilityRole="link"
-        accessibilityHint="Se abre fuera de la app"
+        accessibilityHint={t("contracts.opensOutside")}
         style={({ pressed }) => [styles.row, { backgroundColor: p.ink }, pressed && styles.pressed]}
       >
-        <Text style={[styles.text, { color: p.bg }]}>Abrir el contrato oficial</Text>
+        <Text style={[styles.text, { color: p.bg }]}>{t("contracts.openOfficial")}</Text>
         <Icon name="external" size={18} color={p.bg} />
       </Pressable>
-      <Text style={[styles.note, { color: p.ink }]}>Se abre fuera de la app. Requiere conexión.</Text>
+      <Text style={[styles.note, { color: p.ink }]}>{t("contracts.openNote")}</Text>
     </View>
   );
 }

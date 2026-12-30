@@ -7,13 +7,9 @@ import type { Ref } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedScrollHandler, type SharedValue } from "react-native-reanimated";
 
-import { paletteFor, type Commodity, type StandardKind } from "@/lib/commodities";
+import { localized, useLang } from "@/i18n";
+import { paletteFor, type Commodity } from "@/lib/commodities";
 import { fonts } from "@/theme";
-
-export const kindLabel: Record<StandardKind, string> = {
-  grades: "por grados",
-  base_tolerance: "base y tolerancias",
-};
 
 type Props = {
   commodities: Commodity[];
@@ -49,6 +45,7 @@ export function GrainCarousel({ commodities, width, photoHeight, progress, ref }
 type CardProps = { commodity: Commodity; width: number; height: number };
 
 function GrainCard({ commodity, width, height }: CardProps) {
+  const { t, lang } = useLang();
   // La tarjeta viaja con su página, así que usa siempre los colores de su grano
   const p = paletteFor(commodity);
   const { standard } = commodity;
@@ -62,7 +59,7 @@ function GrainCard({ commodity, width, height }: CardProps) {
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={200}
-            accessibilityLabel={`Foto de ${commodity.name}`}
+            accessibilityLabel={t("home.photoOf", { name: localized(commodity, "name", lang) })}
           />
         ) : (
           // Sin foto todavía: un grano dibujado en el color de la mercadería
@@ -76,7 +73,7 @@ function GrainCard({ commodity, width, height }: CardProps) {
         {standard && (
           <View style={[styles.pill, { backgroundColor: p.ink, maxWidth: width - 72 }]}>
             <Text style={[styles.pillText, { color: p.bg }]} numberOfLines={1}>
-              {standard.code} · {kindLabel[standard.kind]}
+              {standard.code} · {t(`home.kind.${standard.kind}`)}
             </Text>
           </View>
         )}

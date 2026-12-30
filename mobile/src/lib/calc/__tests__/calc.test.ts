@@ -3,7 +3,7 @@
  */
 import { describe, expect, test } from "@jest/globals";
 
-import { formatDecimal } from "../../format";
+import { formatDecimal, formatNumber, formatTyped } from "../../format";
 import { dryMatter } from "../dryMatter";
 import { kgPerHlToLbPerBu, lbPerBuToKgPerHl } from "../testWeight";
 import { convert } from "../units";
@@ -52,10 +52,28 @@ describe("unidades de peso", () => {
   });
 });
 
-describe("formato en español", () => {
-  test("miles con punto y coma decimal", () => {
-    expect(formatDecimal(convert(1, "t", "lb"), { max: 2 })).toBe("2.204,62");
-    expect(formatDecimal(13.372, { max: 2, min: 2 })).toBe("13,37");
-    expect(formatDecimal(5)).toBe("5");
+describe("formato de números por idioma", () => {
+  test("español: miles con punto y coma decimal", () => {
+    expect(formatDecimal(convert(1, "t", "lb"), "es", { max: 2 })).toBe("2.204,62");
+    expect(formatDecimal(13.372, "es", { max: 2, min: 2 })).toBe("13,37");
+    expect(formatDecimal(5, "es")).toBe("5");
+  });
+
+  test("portugués: igual que español", () => {
+    expect(formatDecimal(2204.6226, "pt", { max: 2 })).toBe("2.204,62");
+    expect(formatNumber(1.5, "pt")).toBe("1,5");
+  });
+
+  test("inglés: miles con coma y punto decimal", () => {
+    expect(formatDecimal(2204.6226, "en", { max: 2 })).toBe("2,204.62");
+    expect(formatNumber(13.5, "en")).toBe("13.5");
+    expect(formatNumber(5, "en")).toBe("5");
+  });
+
+  test("lo que se escribe con el teclado", () => {
+    expect(formatTyped("2204.5", "es")).toBe("2.204,5");
+    expect(formatTyped("2204.5", "en")).toBe("2,204.5");
+    expect(formatTyped("11.", "pt")).toBe("11,");
+    expect(formatTyped("", "es")).toBe("0");
   });
 });

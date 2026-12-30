@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+import { useLang } from "@/i18n";
 import { dryMatter } from "@/lib/calc/dryMatter";
 import { applyKey } from "@/lib/calc/keypad";
 import { formatDecimal, formatTyped, parseTyped } from "@/lib/format";
@@ -17,6 +18,7 @@ import { Keypad } from "./Keypad";
 type Field = "asIs" | "moisture";
 
 export function SssTool({ palette: p }: { palette: GrainPalette }) {
+  const { t, lang } = useLang();
   const [asIs, setAsIs] = useState("");
   const [moisture, setMoisture] = useState("");
   const [active, setActive] = useState<Field>("asIs");
@@ -30,15 +32,15 @@ export function SssTool({ palette: p }: { palette: GrainPalette }) {
       <View style={styles.top}>
         <View style={styles.fields}>
           <FieldBox
-            label="Valor tal cual (%)"
-            value={formatTyped(asIs)}
+            label={t("calc.asIs")}
+            value={formatTyped(asIs, lang)}
             active={active === "asIs"}
             onPress={() => setActive("asIs")}
             palette={p}
           />
           <FieldBox
-            label="Humedad (%)"
-            value={formatTyped(moisture)}
+            label={t("calc.moisture")}
+            value={formatTyped(moisture, lang)}
             active={active === "moisture"}
             onPress={() => setActive("moisture")}
             palette={p}
@@ -46,19 +48,19 @@ export function SssTool({ palette: p }: { palette: GrainPalette }) {
         </View>
 
         <View style={[styles.result, { backgroundColor: p.ink }]}>
-          <Text style={[styles.resultLabel, { color: p.bg }]}>Sobre sustancia seca</Text>
+          <Text style={[styles.resultLabel, { color: p.bg }]}>{t("calc.dryMatter")}</Text>
           <Text
             style={[styles.resultValue, { color: p.bg }]}
             numberOfLines={1}
             adjustsFontSizeToFit
             accessibilityLiveRegion="polite"
           >
-            {result === null ? "—" : `${formatDecimal(result, { max: 2, min: 2 })} %`}
+            {result === null ? "—" : `${formatDecimal(result, lang, { max: 2, min: 2 })} %`}
           </Text>
           <Text style={[styles.formula, { color: p.bg }]}>
             {result === null
-              ? "La humedad tiene que ser menor a 100 %."
-              : `${formatDecimal(tc)} × 100 / (100 − ${formatDecimal(h)})`}
+              ? t("calc.moistureTooHigh")
+              : `${formatDecimal(tc, lang)} × 100 / (100 − ${formatDecimal(h, lang)})`}
           </Text>
         </View>
       </View>
@@ -70,7 +72,7 @@ export function SssTool({ palette: p }: { palette: GrainPalette }) {
             : setMoisture((v) => applyKey(v, key))
         }
         onSwap={() => setActive((f) => (f === "asIs" ? "moisture" : "asIs"))}
-        swapLabel="Pasar al otro campo"
+        swapLabel={t("calc.nextField")}
         palette={p}
       />
     </View>

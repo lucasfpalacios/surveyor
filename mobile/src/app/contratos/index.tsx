@@ -10,6 +10,7 @@ import { ContractRow } from "@/components/contracts/ContractRow";
 import { StateView } from "@/components/contracts/StateView";
 import { BottomNav, navSpace } from "@/components/home/BottomNav";
 import { FixedGrainColors } from "@/components/home/GrainColors";
+import { useLang } from "@/i18n";
 import { useContracts } from "@/lib/contracts";
 import { fonts, grains, isDark } from "@/theme";
 
@@ -18,6 +19,7 @@ const p = grains.girasol;
 export default function Contratos() {
   const { data, status, reload } = useContracts();
   const insets = useSafeAreaInsets();
+  const { t } = useLang();
 
   return (
     <FixedGrainColors palette={p}>
@@ -25,29 +27,21 @@ export default function Contratos() {
         <StatusBar style={isDark(p) ? "light" : "dark"} />
         <SafeAreaView edges={["top"]} style={styles.flex}>
           <View style={styles.header}>
-            <Text style={[styles.title, { color: p.ink }]}>Contratos</Text>
-            <Text style={[styles.subtitle, { color: p.ink }]}>
-              La parte de cada contrato que usa el perito
-            </Text>
+            <Text style={[styles.title, { color: p.ink }]}>{t("contracts.title")}</Text>
+            <Text style={[styles.subtitle, { color: p.ink }]}>{t("contracts.subtitle")}</Text>
             {status === "cached" && (
-              <Text style={[styles.offline, { color: p.ink }]}>
-                ● Sin conexión: mostrando lo guardado
-              </Text>
+              <Text style={[styles.offline, { color: p.ink }]}>{t("common.cachedLine")}</Text>
             )}
           </View>
 
           {!data ? (
             <StateView
               palette={p}
-              message={
-                status === "error"
-                  ? "Sin conexión. La primera vez necesitás señal para descargar los contratos."
-                  : undefined
-              }
+              message={status === "error" ? t("contracts.offlineFirstList") : undefined}
               onRetry={reload}
             />
           ) : data.length === 0 ? (
-            <StateView palette={p} message="Todavía no hay contratos publicados." />
+            <StateView palette={p} message={t("contracts.empty")} />
           ) : (
             <ScrollView
               contentContainerStyle={[styles.list, { paddingBottom: navSpace(insets.bottom) }]}
@@ -56,9 +50,7 @@ export default function Contratos() {
               {data.map((c) => (
                 <ContractRow key={c.id} contract={c} palette={p} />
               ))}
-              <Text style={[styles.note, { color: p.ink }]}>
-                Tocá un contrato para ver su resumen y abrir el documento oficial.
-              </Text>
+              <Text style={[styles.note, { color: p.ink }]}>{t("contracts.hint")}</Text>
             </ScrollView>
           )}
         </SafeAreaView>

@@ -3,23 +3,34 @@
  *
  * Se guarda una copia en el dispositivo: la app abre con lo último descargado
  * aunque no haya señal, y cuando hay conexión se actualiza sola.
+ * Los textos vienen en los tres idiomas (_es, _en, _pt); se elige al mostrarlos.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 
+import { useCached } from "@/lib/cached";
 import { supabase } from "@/lib/supabase";
 import { grains, type GrainId, type GrainPalette } from "@/theme";
 
 /** Carpeta de Supabase Storage donde están las fotos de los granos */
 const PHOTOS_BUCKET = "photos";
-const STORAGE_KEY = "surveyor.commodities";
+/** "v2": la copia guardada antes de los tres idiomas se descarta */
+const STORAGE_KEY = "surveyor.commodities.v2";
 
 export type StandardKind = "grades" | "base_tolerance";
 
-export type Standard = { code: string; kind: StandardKind; note: string };
+export type Standard = {
+  code: string;
+  kind: StandardKind;
+  note_es: string;
+  note_en: string;
+  note_pt: string;
+};
 
 export type Commodity = {
   id: string;
-  name: string;
+  name_es: string;
+  name_en: string;
+  name_pt: string;
   /** Dirección de la foto, o null si todavía no tiene */
   photoUrl: string | null;
   /** Colores cargados en la base, por si el grano no está en el tema */
@@ -28,39 +39,14 @@ export type Commodity = {
   standard: Standard | null;
 };
 
-/**
- * - loading: todavía no hay nada para mostrar
- * - fresh: datos recién descargados
- * - cached: sin señal, se muestra lo guardado
- * - error: sin señal y sin nada guardado
- */
-export type CommoditiesStatus = "loading" | "fresh" | "cached" | "error";
+export type { CachedStatus as CommoditiesStatus } from "@/lib/cached";
 
-type Row = {
-  id: string;
-  name_es: string;
+type Row = Omit<Commodity, "photoUrl" | "colorBg" | "colorInk" | "standard"> & {
   color_bg: string;
   color_ink: string;
   photo_path: string | null;
-  standards: { code: string; kind: StandardKind; note_es: string }[] | null;
+  standards: Standard[] | null;
 };
-
-function readCache(): Commodity[] | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Commodity[]) : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(value: Commodity[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-  } catch {
-    // Sin almacenamiento (por ejemplo, en el servidor web): no se guarda.
-  }
-}
 
 /** Dirección pública de una foto guardada en Storage */
 export function photoUrlFor(path: string | null): string | null {
@@ -70,14 +56,15 @@ export function photoUrlFor(path: string | null): string | null {
 }
 
 function fromRow(row: Row): Commodity {
-  const first = row.standards?.[0];
   return {
     id: row.id,
-    name: row.name_es,
+    name_es: row.name_es,
+    name_en: row.name_en,
+    name_pt: row.name_pt,
     photoUrl: photoUrlFor(row.photo_path),
     colorBg: row.color_bg,
     colorInk: row.color_ink,
-    standard: first ? { code: first.code, kind: first.kind, note: first.note_es } : null,
+    standard: row.standards?.[0] ?? null,
   };
 }
 
@@ -95,41 +82,20 @@ export function paletteFor(
   };
 }
 
-/** Descarga los granos del servidor. Devuelve null si no hay señal. */
-async function fetchCommodities(): Promise<Commodity[] | null> {
+/** Descarga los granos del servidor. Si no hay señal, lanza un error. */
+async function fetchCommodities(): Promise<Commodity[]> {
   const { data, error } = await supabase
     .from("commodities")
-    .select("id, name_es, color_bg, color_ink, photo_path, standards(code, kind, note_es)")
+    .select(
+      "id, name_es, name_en, name_pt, color_bg, color_ink, photo_path, standards(code, kind, note_es, note_en, note_pt)",
+    )
     .order("sort_order");
-  if (error || !data) return null;
-  return (data as Row[]).map(fromRow);
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(fromRow);
 }
 
 export function useCommodities() {
-  // Primero, lo guardado en el dispositivo (funciona sin señal)
-  const [commodities, setCommodities] = useState<Commodity[]>(() => readCache() ?? []);
-  const [status, setStatus] = useState<CommoditiesStatus>(() =>
-    commodities.length ? "cached" : "loading",
-  );
-
-  // Después, lo último del servidor
-  const apply = useCallback((fresh: Commodity[] | null) => {
-    if (!fresh) {
-      setStatus((prev) => (prev === "loading" || prev === "error" ? "error" : "cached"));
-      return;
-    }
-    writeCache(fresh);
-    setCommodities(fresh);
-    setStatus("fresh");
-  }, []);
-
-  useEffect(() => {
-    fetchCommodities().then(apply);
-  }, [apply]);
-
-  const reload = useCallback(() => {
-    fetchCommodities().then(apply);
-  }, [apply]);
-
-  return { commodities, status, reload };
+  const fetcher = useCallback(() => fetchCommodities(), []);
+  const { data, status, reload } = useCached<Commodity[]>(STORAGE_KEY, fetcher);
+  return { commodities: data ?? [], status, reload };
 }

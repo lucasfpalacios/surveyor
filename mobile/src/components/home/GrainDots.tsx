@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 
+import { localized, useLang } from "@/i18n";
 import { paletteFor, type Commodity } from "@/lib/commodities";
 
 import { useGrainColor, useGrainColors } from "./GrainColors";
@@ -25,6 +26,7 @@ export function GrainDots({ commodities, onSelect }: Props) {
 type DotProps = { commodity: Commodity; index: number; onPress: () => void };
 
 function Dot({ commodity, index, onPress }: DotProps) {
+  const { lang } = useLang();
   const { progress } = useGrainColors();
   const p = paletteFor(commodity);
   const ring = useGrainColor("ink", "borderColor");
@@ -38,7 +40,7 @@ function Dot({ commodity, index, onPress }: DotProps) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={commodity.name}
+      accessibilityLabel={localized(commodity, "name", lang)}
       hitSlop={6}
       style={styles.slot}
     >

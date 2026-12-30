@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
+import { localized, useLang } from "@/i18n";
 import { contractAbbreviation } from "@/lib/contractCode";
 import { contractPalette, type ContractSummary } from "@/lib/contracts";
 import { fonts, type GrainPalette } from "@/theme";
@@ -13,10 +14,12 @@ import { fonts, type GrainPalette } from "@/theme";
 type Props = { contract: ContractSummary; palette: GrainPalette };
 
 export function ContractRow({ contract, palette: p }: Props) {
+  const { t, lang } = useLang();
   const badge = contractPalette(contract);
+  const section = localized(contract, "section", lang);
   const detail = contract.commodity
-    ? [contract.commodity.name, contract.section].filter(Boolean).join(" · ")
-    : contract.section;
+    ? [localized(contract.commodity, "name", lang), section].filter(Boolean).join(" · ")
+    : section;
 
   return (
     <Pressable
@@ -24,7 +27,9 @@ export function ContractRow({ contract, palette: p }: Props) {
         router.push({ pathname: "/contratos/[id]", params: { id: String(contract.id) } })
       }
       accessibilityRole="button"
-      accessibilityLabel={`${contract.code}. ${detail}${contract.published ? "" : ". Borrador"}`}
+      accessibilityLabel={[contract.code, detail, contract.published ? "" : t("contracts.draft")]
+        .filter(Boolean)
+        .join(". ")}
       style={({ pressed }) => [styles.row, { backgroundColor: p.card }, pressed && styles.pressed]}
     >
       <View style={[styles.badge, { backgroundColor: badge.bg }]}>
@@ -39,7 +44,7 @@ export function ContractRow({ contract, palette: p }: Props) {
           {/* Solo los administradores reciben contratos sin publicar */}
           {!contract.published && (
             <View style={[styles.draft, { borderColor: p.ink }]}>
-              <Text style={[styles.draftText, { color: p.ink }]}>Borrador</Text>
+              <Text style={[styles.draftText, { color: p.ink }]}>{t("contracts.draft")}</Text>
             </View>
           )}
         </View>

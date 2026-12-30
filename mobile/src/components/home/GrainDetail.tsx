@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/Icon";
+import { localized, useLang } from "@/i18n";
 import { toolForGrain } from "@/lib/calc/tools";
 import type { Commodity } from "@/lib/commodities";
 import { fonts, type GrainPalette } from "@/theme";
@@ -20,13 +21,11 @@ type Props = {
 };
 
 export function GrainDetail({ commodity, palette }: Props) {
+  const { t, lang } = useLang();
   const ink = useGrainColor("ink");
   const fade = useSettleFade();
 
-  const subtitle =
-    commodity.standard?.kind === "base_tolerance"
-      ? "Base de comercialización y tolerancias de recibo"
-      : "Grados, tolerancias y rubros";
+  const subtitle = t(`home.subtitle.${commodity.standard?.kind ?? "grades"}`);
 
   // Soja y girasol → TC / SSS; el resto → peso hectolítrico
   const tool = toolForGrain(commodity.id);
@@ -34,18 +33,18 @@ export function GrainDetail({ commodity, palette }: Props) {
   const tiles: { icon: IconName; label: string; href?: Href }[] = [
     {
       icon: "grades",
-      label: "Grados y tolerancias",
+      label: t("home.tiles.grades"),
       href: { pathname: "/grano/[id]", params: { id: commodity.id, tab: "norma" } },
     },
     {
       icon: "photos",
-      label: "Rubros con fotos",
+      label: t("home.tiles.factors"),
       href: { pathname: "/grano/[id]", params: { id: commodity.id, tab: "rubros" } },
     },
     {
       ...(tool === "sss"
-        ? { icon: "convert" as const, label: "Conversor TC / SSS" }
-        : { icon: "scale" as const, label: "Peso hectolítrico" }),
+        ? { icon: "convert" as const, label: t("home.tiles.converter") }
+        : { icon: "scale" as const, label: t("home.tiles.testWeight") }),
       href: { pathname: "/calcular", params: { tool, grain: commodity.id } },
     },
   ];
@@ -59,7 +58,7 @@ export function GrainDetail({ commodity, palette }: Props) {
           adjustsFontSizeToFit
           minimumFontScale={0.6}
         >
-          {commodity.name}
+          {localized(commodity, "name", lang)}
         </Animated.Text>
         <Animated.Text style={[styles.subtitle, ink]}>{subtitle}</Animated.Text>
       </Animated.View>

@@ -7,15 +7,16 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
+import { useLang } from "@/i18n";
 import { applyKey } from "@/lib/calc/keypad";
 import { formatDecimal, formatTyped, parseTyped } from "@/lib/format";
 import { fonts, type GrainPalette } from "@/theme";
 
 import { Keypad } from "./Keypad";
 import { UnitPicker } from "./UnitPicker";
-import { shortName, type ConverterConfig } from "./units";
+import { shortName, type ConverterConfig, type UnitKey } from "./units";
 
-type Props<U extends string> = {
+type Props<U extends UnitKey> = {
   config: ConverterConfig<U>;
   initialFrom: U;
   initialTo: U;
@@ -24,13 +25,14 @@ type Props<U extends string> = {
   palette: GrainPalette;
 };
 
-export function ConverterTool<U extends string>({
+export function ConverterTool<U extends UnitKey>({
   config,
   initialFrom,
   initialTo,
   factorLine,
   palette: p,
 }: Props<U>) {
+  const { t, lang } = useLang();
   const [raw, setRaw] = useState("");
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
@@ -49,8 +51,8 @@ export function ConverterTool<U extends string>({
       <View>
         <View style={[styles.card, { backgroundColor: p.card }]}>
           <Row
-            value={formatTyped(raw)}
-            unit={shortName(config, from)}
+            value={formatTyped(raw, lang)}
+            unit={shortName(t, from)}
             onPickUnit={() => setPicking("from")}
             palette={p}
           />
@@ -59,7 +61,7 @@ export function ConverterTool<U extends string>({
             <Pressable
               onPress={swap}
               accessibilityRole="button"
-              accessibilityLabel="Dar vuelta las unidades"
+              accessibilityLabel={t("calc.swapUnits")}
               style={({ pressed }) => [
                 styles.swap,
                 { backgroundColor: p.ink },
@@ -72,8 +74,8 @@ export function ConverterTool<U extends string>({
           </View>
 
           <Row
-            value={formatDecimal(result, { max: config.decimals })}
-            unit={shortName(config, to)}
+            value={formatDecimal(result, lang, { max: config.decimals })}
+            unit={shortName(t, to)}
             onPickUnit={() => setPicking("to")}
             dimmed
             palette={p}
@@ -86,13 +88,13 @@ export function ConverterTool<U extends string>({
       <Keypad
         onKey={(key) => setRaw((r) => applyKey(r, key))}
         onSwap={swap}
-        swapLabel="Dar vuelta las unidades"
+        swapLabel={t("calc.swapUnits")}
         palette={p}
       />
 
       <UnitPicker
         visible={picking !== null}
-        title={picking === "to" ? "Convertir a" : "Convertir desde"}
+        title={picking === "to" ? t("calc.convertTo") : t("calc.convertFrom")}
         options={config.options}
         selected={picking === "to" ? to : from}
         onPick={(unit) => {
@@ -121,6 +123,7 @@ type RowProps = {
 };
 
 function Row({ value, unit, onPickUnit, dimmed, palette: p }: RowProps) {
+  const { t } = useLang();
   return (
     <View style={styles.row}>
       <Text
@@ -135,7 +138,7 @@ function Row({ value, unit, onPickUnit, dimmed, palette: p }: RowProps) {
       <Pressable
         onPress={onPickUnit}
         accessibilityRole="button"
-        accessibilityLabel={`Unidad: ${unit}. Tocar para cambiar`}
+        accessibilityLabel={t("calc.unitButton", { unit })}
         style={({ pressed }) => [styles.chip, { backgroundColor: p.soft }, pressed && styles.pressed]}
       >
         <Text style={[styles.chipText, { color: p.ink }]}>{unit}</Text>

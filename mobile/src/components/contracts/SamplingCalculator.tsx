@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { FieldBox } from "@/components/calc/FieldBox";
 import { Keypad } from "@/components/calc/Keypad";
+import { useLang } from "@/i18n";
 import { applyKey } from "@/lib/calc/keypad";
 import { samplingIncrements } from "@/lib/calc/sampling";
 import { formatDecimal, formatTyped, parseTyped } from "@/lib/format";
@@ -15,6 +16,7 @@ import { fonts, type GrainPalette } from "@/theme";
 type Field = "lot" | "perIncrement";
 
 export function SamplingCalculator({ palette: p }: { palette: GrainPalette }) {
+  const { t, lang } = useLang();
   const [lot, setLot] = useState("");
   const [perIncrement, setPerIncrement] = useState("500");
   const [active, setActive] = useState<Field>("lot");
@@ -25,19 +27,19 @@ export function SamplingCalculator({ palette: p }: { palette: GrainPalette }) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.title, { color: p.ink }]}>Muestreo · toma de incrementos</Text>
+      <Text style={[styles.title, { color: p.ink }]}>{t("contracts.sampling.title")}</Text>
 
       <View style={styles.fields}>
         <FieldBox
-          label="Peso del lote (t)"
-          value={formatTyped(lot)}
+          label={t("contracts.sampling.lot")}
+          value={formatTyped(lot, lang)}
           active={active === "lot"}
           onPress={() => setActive("lot")}
           palette={p}
         />
         <FieldBox
-          label="Toneladas por incremento"
-          value={formatTyped(perIncrement)}
+          label={t("contracts.sampling.perIncrement")}
+          value={formatTyped(perIncrement, lang)}
           active={active === "perIncrement"}
           onPress={() => setActive("perIncrement")}
           palette={p}
@@ -45,20 +47,21 @@ export function SamplingCalculator({ palette: p }: { palette: GrainPalette }) {
       </View>
 
       <View style={[styles.result, { backgroundColor: p.ink }]}>
-        <Text style={[styles.resultLabel, { color: p.bg }]}>Tomas de incremento</Text>
+        <Text style={[styles.resultLabel, { color: p.bg }]}>{t("contracts.sampling.result")}</Text>
         <Text style={[styles.resultValue, { color: p.bg }]} accessibilityLiveRegion="polite">
-          {result === null ? "—" : formatDecimal(result)}
+          {result === null ? "—" : formatDecimal(result, lang)}
         </Text>
         <Text style={[styles.formula, { color: p.bg }]}>
           {result === null
-            ? "Cargá el peso del lote y las toneladas por incremento."
-            : `${formatDecimal(lotTonnes)} t / ${formatDecimal(tonnes)} t, redondeado hacia arriba`}
+            ? t("contracts.sampling.missing")
+            : t("contracts.sampling.formula", {
+                lot: formatDecimal(lotTonnes, lang),
+                per: formatDecimal(tonnes, lang),
+              })}
         </Text>
       </View>
 
-      <Text style={[styles.note, { color: p.ink }]}>
-        Valores de ejemplo: la regla final sale del contrato.
-      </Text>
+      <Text style={[styles.note, { color: p.ink }]}>{t("contracts.sampling.note")}</Text>
 
       <Keypad
         onKey={(key) =>
@@ -67,7 +70,7 @@ export function SamplingCalculator({ palette: p }: { palette: GrainPalette }) {
             : setPerIncrement((v) => applyKey(v, key))
         }
         onSwap={() => setActive((f) => (f === "lot" ? "perIncrement" : "lot"))}
-        swapLabel="Pasar al otro campo"
+        swapLabel={t("calc.nextField")}
         palette={p}
       />
     </View>

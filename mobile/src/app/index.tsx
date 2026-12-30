@@ -24,23 +24,20 @@ import { GrainColorsProvider, useGrainColor } from "@/components/home/GrainColor
 import { GrainDetail } from "@/components/home/GrainDetail";
 import { GrainDots } from "@/components/home/GrainDots";
 import { HomeHeader } from "@/components/home/HomeHeader";
+import { useLang } from "@/i18n";
 import { paletteFor, useCommodities, type Commodity } from "@/lib/commodities";
 import { fonts, grains, isDark } from "@/theme";
 
 export default function Index() {
   const { commodities, status, reload } = useCommodities();
+  const { t } = useLang();
 
   if (status === "loading") return <Waiting onRetry={reload} />;
   if (status === "error") {
-    return (
-      <Waiting
-        message="Sin conexión. La primera vez necesitás señal para descargar el contenido."
-        onRetry={reload}
-      />
-    );
+    return <Waiting message={t("home.offlineFirst")} onRetry={reload} />;
   }
   if (commodities.length === 0) {
-    return <Waiting message="Todavía no hay granos cargados." onRetry={reload} />;
+    return <Waiting message={t("home.empty")} onRetry={reload} />;
   }
   return <Home commodities={commodities} status={status} />;
 }
@@ -123,6 +120,7 @@ function Background({ children }: { children: React.ReactNode }) {
 
 /** Mientras se descarga por primera vez, o si no hay nada para mostrar */
 function Waiting({ message, onRetry }: { message?: string; onRetry: () => void }) {
+  const { t } = useLang();
   const g = grains.maiz;
   return (
     <View style={[styles.flex, styles.center, { backgroundColor: g.bg }]}>
@@ -135,7 +133,7 @@ function Waiting({ message, onRetry }: { message?: string; onRetry: () => void }
             accessibilityRole="button"
             style={[styles.retry, { backgroundColor: g.ink }]}
           >
-            <Text style={[styles.retryText, { color: g.bg }]}>Reintentar</Text>
+            <Text style={[styles.retryText, { color: g.bg }]}>{t("common.retry")}</Text>
           </Pressable>
         </>
       ) : (

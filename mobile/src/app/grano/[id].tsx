@@ -13,6 +13,7 @@ import { FactorsTab } from "@/components/standard/FactorsTab";
 import { GradesTab } from "@/components/standard/GradesTab";
 import { Segmented } from "@/components/standard/Segmented";
 import { TopBar } from "@/components/standard/TopBar";
+import { localized, useLang } from "@/i18n";
 import { paletteFor } from "@/lib/commodities";
 import { useStandard } from "@/lib/standard";
 import { fonts, grains, isDark, type GrainId, type GrainPalette } from "@/theme";
@@ -24,6 +25,7 @@ export default function GrainStandard() {
   const id = String(params.id);
   const [tab, setTab] = useState<Tab>(params.tab === "rubros" ? "rubros" : "norma");
   const { data, status, reload } = useStandard(id);
+  const { t, lang } = useLang();
 
   // Colores del grano; mientras carga, los del tema (o los del maíz si no está)
   const p: GrainPalette = data
@@ -40,17 +42,18 @@ export default function GrainStandard() {
 
         {!data ? (
           <View style={[styles.flex, styles.center]}>
-            {status === "error" ? (
+            {status === "fresh" ? (
+              // El servidor respondió, pero ese grano no existe
+              <Text style={[styles.message, { color: p.ink }]}>{t("standard.noStandard")}</Text>
+            ) : status === "error" ? (
               <>
-                <Text style={[styles.message, { color: p.ink }]}>
-                  Sin conexión. La primera vez necesitás señal para descargar esta norma.
-                </Text>
+                <Text style={[styles.message, { color: p.ink }]}>{t("standard.offlineFirst")}</Text>
                 <Pressable
                   onPress={reload}
                   accessibilityRole="button"
                   style={[styles.retry, { backgroundColor: p.ink }]}
                 >
-                  <Text style={[styles.retryText, { color: p.bg }]}>Reintentar</Text>
+                  <Text style={[styles.retryText, { color: p.bg }]}>{t("common.retry")}</Text>
                 </Pressable>
               </>
             ) : (
@@ -65,7 +68,7 @@ export default function GrainStandard() {
               adjustsFontSizeToFit
               minimumFontScale={0.6}
             >
-              {data.commodityName}
+              {localized(data, "name", lang)}
             </Text>
             {data.standard && (
               <Text style={[styles.source, { color: p.ink }]}>
@@ -73,9 +76,7 @@ export default function GrainStandard() {
               </Text>
             )}
             {status === "cached" && (
-              <Text style={[styles.offline, { color: p.ink }]}>
-                ● Sin conexión: mostrando lo guardado
-              </Text>
+              <Text style={[styles.offline, { color: p.ink }]}>{t("common.cachedLine")}</Text>
             )}
 
             <View style={styles.tabs}>
@@ -83,9 +84,12 @@ export default function GrainStandard() {
                 options={[
                   {
                     value: "norma",
-                    label: data.standard?.kind === "base_tolerance" ? "Bases" : "Grados",
+                    label:
+                      data.standard?.kind === "base_tolerance"
+                        ? t("standard.tabs.bases")
+                        : t("standard.tabs.grades"),
                   },
-                  { value: "rubros", label: "Rubros" },
+                  { value: "rubros", label: t("standard.tabs.factors") },
                 ]}
                 value={tab}
                 onChange={setTab}
@@ -96,13 +100,19 @@ export default function GrainStandard() {
             {tab === "rubros" ? (
               <FactorsTab factors={data.factors} palette={p} />
             ) : !data.standard ? (
-              <Text style={[styles.message, { color: p.ink }]}>
-                Este grano todavía no tiene norma cargada.
-              </Text>
+              <Text style={[styles.message, { color: p.ink }]}>{t("standard.noStandard")}</Text>
             ) : data.standard.kind === "base_tolerance" ? (
-              <BasesTab limits={data.standard.limits} note={data.standard.note} palette={p} />
+              <BasesTab
+                limits={data.standard.limits}
+                note={localized(data.standard, "note", lang)}
+                palette={p}
+              />
             ) : (
-              <GradesTab limits={data.standard.limits} note={data.standard.note} palette={p} />
+              <GradesTab
+                limits={data.standard.limits}
+                note={localized(data.standard, "note", lang)}
+                palette={p}
+              />
             )}
           </ScrollView>
         )}

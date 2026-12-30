@@ -5,21 +5,22 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/Icon";
+import { useLang } from "@/i18n";
 import { fonts, type GrainPalette } from "@/theme";
 
-import type { UnitOption } from "./units";
+import { fullName, shortName, type UnitKey } from "./units";
 
-type Props<U extends string> = {
+type Props<U extends UnitKey> = {
   visible: boolean;
   title: string;
-  options: UnitOption<U>[];
+  options: U[];
   selected: U;
   onPick: (unit: U) => void;
   onClose: () => void;
   palette: GrainPalette;
 };
 
-export function UnitPicker<U extends string>({
+export function UnitPicker<U extends UnitKey>({
   visible,
   title,
   options,
@@ -29,21 +30,22 @@ export function UnitPicker<U extends string>({
   palette: p,
 }: Props<U>) {
   const insets = useSafeAreaInsets();
+  const { t } = useLang();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t("common.close")} />
       <View style={[styles.sheet, { backgroundColor: p.bg, paddingBottom: insets.bottom + 16 }]}>
         <View style={[styles.handle, { backgroundColor: p.line }]} />
         <Text style={[styles.title, { color: p.ink }]}>{title}</Text>
         <ScrollView style={styles.list}>
-          {options.map((o) => {
-            const isSelected = o.value === selected;
+          {options.map((unit) => {
+            const isSelected = unit === selected;
             return (
               <Pressable
-                key={o.value}
+                key={unit}
                 onPress={() => {
-                  onPick(o.value);
+                  onPick(unit);
                   onClose();
                 }}
                 accessibilityRole="button"
@@ -55,8 +57,8 @@ export function UnitPicker<U extends string>({
                 ]}
               >
                 <View style={styles.flex}>
-                  <Text style={[styles.name, { color: p.ink }]}>{o.name}</Text>
-                  <Text style={[styles.short, { color: p.ink }]}>{o.short}</Text>
+                  <Text style={[styles.name, { color: p.ink }]}>{fullName(t, unit)}</Text>
+                  <Text style={[styles.short, { color: p.ink }]}>{shortName(t, unit)}</Text>
                 </View>
                 {isSelected && <Icon name="check" size={20} color={p.ink} />}
               </Pressable>
