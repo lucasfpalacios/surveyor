@@ -32,7 +32,7 @@ import { fonts, grains } from "@/theme";
 const p = grains.maiz;
 
 /** A dónde llegan los comentarios (vacío: la persona elige el destinatario en su correo) */
-const FEEDBACK_EMAIL = "";
+const FEEDBACK_EMAIL = "palacios.lucasf@gmail.com";
 
 export default function Perfil() {
   const { t, lang } = useLang();
