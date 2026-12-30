@@ -1,7 +1,8 @@
 /**
  * Debajo del carrusel: el nombre del grano en grande, qué tiene su norma
- * y tres accesos (por ahora solo de vista, todavía no abren nada).
+ * y tres accesos: la norma, los rubros y la calculadora (esta todavía no abre nada).
  */
+import { router, type Href } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 
@@ -29,9 +30,17 @@ export function GrainDetail({ commodity, palette }: Props) {
       ? "Base de comercialización y tolerancias de recibo"
       : "Grados, tolerancias y rubros";
 
-  const tiles: { icon: IconName; label: string }[] = [
-    { icon: "grades", label: "Grados y tolerancias" },
-    { icon: "photos", label: "Rubros con fotos" },
+  const tiles: { icon: IconName; label: string; href?: Href }[] = [
+    {
+      icon: "grades",
+      label: "Grados y tolerancias",
+      href: { pathname: "/grano/[id]", params: { id: commodity.id, tab: "norma" } },
+    },
+    {
+      icon: "photos",
+      label: "Rubros con fotos",
+      href: { pathname: "/grano/[id]", params: { id: commodity.id, tab: "rubros" } },
+    },
     USES_CONVERTER.has(commodity.id)
       ? { icon: "convert", label: "Conversor TC / SSS" }
       : { icon: "scale", label: "Peso hectolítrico" },
@@ -53,21 +62,27 @@ export function GrainDetail({ commodity, palette }: Props) {
 
       <View style={styles.tiles}>
         {tiles.map((t) => (
-          <Tile key={t.label} icon={t.icon} label={t.label} palette={palette} />
+          <Tile key={t.label} icon={t.icon} label={t.label} href={t.href} palette={palette} />
         ))}
       </View>
     </View>
   );
 }
 
-function Tile({ icon, label, palette }: { icon: IconName; label: string; palette: GrainPalette }) {
+type TileProps = { icon: IconName; label: string; href?: Href; palette: GrainPalette };
+
+function Tile({ icon, label, href, palette }: TileProps) {
   const cardBg = useGrainColor("card", "backgroundColor");
   const iconBg = useGrainColor("ink", "backgroundColor");
   const ink = useGrainColor("ink");
 
   return (
     <Animated.View style={[styles.tile, cardBg]}>
-      <Pressable accessibilityRole="button" style={styles.tileInner}>
+      <Pressable
+        onPress={href ? () => router.push(href) : undefined}
+        accessibilityRole="button"
+        style={({ pressed }) => [styles.tileInner, pressed && href && styles.pressed]}
+      >
         <Animated.View style={[styles.tileIcon, iconBg]}>
           <Icon name={icon} size={18} color={palette.bg} />
         </Animated.View>
@@ -92,5 +107,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  pressed: { opacity: 0.7 },
   tileLabel: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 18, marginTop: 12 },
 });

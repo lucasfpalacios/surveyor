@@ -67,3 +67,11 @@ export const grains: Record<GrainId, GrainPalette> = {
 
 /** Orden en que aparecen en el carrusel del inicio */
 export const grainOrder: GrainId[] = ["soja", "maiz", "trigo", "girasol", "sorgo", "cebada"];
+
+/** ¿El fondo del grano es oscuro? (para poner la hora y la batería en blanco) */
+export function isDark(palette: GrainPalette) {
+  const hex = palette.ink.replace("#", "");
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  // Si la tinta es clara, el fondo es oscuro
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}

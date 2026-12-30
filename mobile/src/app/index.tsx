@@ -25,7 +25,7 @@ import { GrainDetail } from "@/components/home/GrainDetail";
 import { GrainDots } from "@/components/home/GrainDots";
 import { HomeHeader } from "@/components/home/HomeHeader";
 import { paletteFor, useCommodities, type Commodity } from "@/lib/commodities";
-import { fonts, grains, type GrainPalette } from "@/theme";
+import { fonts, grains, isDark } from "@/theme";
 
 export default function Index() {
   const { commodities, status, reload } = useCommodities();
@@ -143,14 +143,6 @@ function Waiting({ message, onRetry }: { message?: string; onRetry: () => void }
       )}
     </View>
   );
-}
-
-/** ¿El fondo es oscuro? (para poner la hora y la batería en blanco) */
-function isDark(p: GrainPalette) {
-  const hex = p.ink.replace("#", "");
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  // Si la tinta es clara, el fondo es oscuro
-  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
 }
 
 const styles = StyleSheet.create({

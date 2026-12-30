@@ -62,7 +62,8 @@ function writeCache(value: Commodity[]) {
   }
 }
 
-function photoUrlFor(path: string | null): string | null {
+/** Dirección pública de una foto guardada en Storage */
+export function photoUrlFor(path: string | null): string | null {
   if (!path) return null;
   if (path.startsWith("http")) return path;
   return supabase.storage.from(PHOTOS_BUCKET).getPublicUrl(path).data.publicUrl;
@@ -81,7 +82,9 @@ function fromRow(row: Row): Commodity {
 }
 
 /** Los colores de un grano: los del tema y, si no está, los de la base */
-export function paletteFor(commodity: Commodity): GrainPalette {
+export function paletteFor(
+  commodity: Pick<Commodity, "id" | "colorBg" | "colorInk">,
+): GrainPalette {
   const themed = grains[commodity.id as GrainId];
   if (themed) return themed;
   return {

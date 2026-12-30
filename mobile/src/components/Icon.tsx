@@ -15,6 +15,9 @@ const icons = {
   photos: { ios: "photo.on.rectangle", android: "photo_library", web: "photo_library" },
   scale: { ios: "scalemass", android: "scale", web: "scale" },
   convert: { ios: "arrow.left.arrow.right", android: "swap_horiz", web: "swap_horiz" },
+  back: { ios: "chevron.left", android: "arrow_back", web: "arrow_back" },
+  expand: { ios: "chevron.down", android: "expand_more", web: "expand_more" },
+  collapse: { ios: "chevron.up", android: "expand_less", web: "expand_less" },
   logout: {
     ios: "rectangle.portrait.and.arrow.right",
     android: "logout",

@@ -43,6 +43,7 @@ function Routes() {
       {/* Con acceso: la app */}
       <Stack.Protected guard={active}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="grano/[id]" />
       </Stack.Protected>
       {/* Sin acceso: solo el ingreso */}
       <Stack.Protected guard={!active}>
